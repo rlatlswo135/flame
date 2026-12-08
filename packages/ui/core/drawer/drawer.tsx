@@ -6,6 +6,7 @@ import {
 	type PointerEvent,
 	type PropsWithChildren,
 	type SyntheticEvent,
+	useLayoutEffect,
 	useRef,
 	useState,
 } from "react";
@@ -49,6 +50,8 @@ const DrawerRoot = ({
 	const dialog = useRef<HTMLDialogElement>(null);
 
 	const [isOpen, setIsOpen] = useState(false);
+	const [titleId, setTitleId] = useState<string | null>(null);
+	const [descriptionId, setDescriptionId] = useState<string | null>(null);
 	const returnFocus = useReturnFocus();
 
 	const resolvedAnimation =
@@ -94,6 +97,10 @@ const DrawerRoot = ({
 				isOpen,
 				onClose,
 				setIsOpen,
+				titleId,
+				setTitleId,
+				descriptionId,
+				setDescriptionId,
 				placement,
 				closeOutside,
 				keepMounted,
@@ -179,10 +186,18 @@ const Content = ({
 		right: { height: "100%", marginRight: 0 },
 	};
 
+	// 소비자가 Content에 직접 준 이름·설명이 있으면 그것을 우선한다. (뒤에 펼치는 props가 덮어쓴다.)
+	const hasOwnName =
+		props["aria-label"] != null || props["aria-labelledby"] != null;
+	const labelledBy = hasOwnName ? undefined : (ctx.titleId ?? undefined);
+	const describedBy = ctx.descriptionId ?? undefined;
+
 	return (
 		<dialog
 			id={ctx.contentId}
 			ref={ctx.dialog}
+			aria-labelledby={labelledBy}
+			aria-describedby={describedBy}
 			data-placement={ctx.placement}
 			style={{
 				maxHeight: "100%",
@@ -201,10 +216,40 @@ const Content = ({
 	);
 };
 
+export type DrawerTitleProps = ComponentPropsWithoutRef<"h2">;
+
+const Title = ({ id: idProp, ...props }: DrawerTitleProps) => {
+	const id = useResolvedId(idProp);
+	const { setTitleId } = useCtx(DrawerContext);
+
+	useLayoutEffect(() => {
+		setTitleId(id);
+		return () => setTitleId(null);
+	}, [id, setTitleId]);
+
+	return <h2 {...props} id={id} />;
+};
+
+export type DrawerDescriptionProps = ComponentPropsWithoutRef<"p">;
+
+const Description = ({ id: idProp, ...props }: DrawerDescriptionProps) => {
+	const id = useResolvedId(idProp);
+	const { setDescriptionId } = useCtx(DrawerContext);
+
+	useLayoutEffect(() => {
+		setDescriptionId(id);
+		return () => setDescriptionId(null);
+	}, [id, setDescriptionId]);
+
+	return <p {...props} id={id} />;
+};
+
 export const Drawer = Object.assign(DrawerRoot, {
 	Trigger,
 	Content,
 	Closer,
+	Title,
+	Description,
 });
 
 const getDefaultAnimation = (placement: Placement): DrawerAnimation => {

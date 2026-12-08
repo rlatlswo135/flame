@@ -9,6 +9,10 @@ type DrawerContextValue = {
 	dialog: RefObject<HTMLDialogElement | null>;
 	isOpen: boolean;
 	setIsOpen: Dispatch<SetStateAction<boolean>>;
+	titleId: string | null;
+	setTitleId: Dispatch<SetStateAction<string | null>>;
+	descriptionId: string | null;
+	setDescriptionId: Dispatch<SetStateAction<string | null>>;
 	contentId: string;
 	open: () => void;
 	close: () => void;

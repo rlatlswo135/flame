@@ -287,6 +287,91 @@ describe("Drawer", () => {
 		});
 	});
 
+	describe("접근 가능한 이름", () => {
+		const renderNamed = (content?: Parameters<typeof Drawer.Content>[0]) => {
+			const user = userEvent.setup();
+			render(
+				<Drawer>
+					<Drawer.Trigger>
+						<button type="button">열기</button>
+					</Drawer.Trigger>
+					<Drawer.Content data-testid="drawer" {...content}>
+						<Drawer.Title>장바구니</Drawer.Title>
+						<Drawer.Description>담은 상품 목록</Drawer.Description>
+					</Drawer.Content>
+				</Drawer>,
+			);
+			return { user };
+		};
+
+		it("Title이 있으면 그 이름의 dialog로 조회된다", async () => {
+			const { user } = renderNamed();
+			await user.click(screen.getByText("열기"));
+			const drawer = screen.getByRole("dialog", { name: "장바구니" });
+			expect(drawer.getAttribute("aria-labelledby")).toBe(
+				screen.getByText("장바구니").id,
+			);
+		});
+
+		it("Description이 있으면 aria-describedby가 그 id를 가리킨다", async () => {
+			const { user } = renderNamed();
+			await user.click(screen.getByText("열기"));
+			const description = screen.getByText("담은 상품 목록");
+			expect(
+				screen.getByTestId("drawer").getAttribute("aria-describedby"),
+			).toBe(description.id);
+		});
+
+		it("Content에 직접 준 aria-label이 있으면 aria-labelledby를 붙이지 않는다", async () => {
+			const { user } = renderNamed({ "aria-label": "직접 지정" });
+			await user.click(screen.getByText("열기"));
+			const drawer = screen.getByTestId("drawer");
+			expect(drawer.getAttribute("aria-label")).toBe("직접 지정");
+			expect(drawer.hasAttribute("aria-labelledby")).toBe(false);
+		});
+
+		it("Content에 직접 준 aria-labelledby·aria-describedby를 유지한다", async () => {
+			const { user } = renderNamed({
+				"aria-labelledby": "outer-title",
+				"aria-describedby": "outer-desc",
+			});
+			await user.click(screen.getByText("열기"));
+			const drawer = screen.getByTestId("drawer");
+			expect(drawer.getAttribute("aria-labelledby")).toBe("outer-title");
+			expect(drawer.getAttribute("aria-describedby")).toBe("outer-desc");
+		});
+
+		it("중첩된 drawer는 각자 자기 Title을 이름으로 가진다", async () => {
+			const user = userEvent.setup();
+			render(
+				<Drawer>
+					<Drawer.Trigger>
+						<button type="button">외부 열기</button>
+					</Drawer.Trigger>
+					<Drawer.Content data-testid="outer-drawer">
+						<Drawer.Title>외부 제목</Drawer.Title>
+						<Drawer>
+							<Drawer.Trigger>
+								<button type="button">내부 열기</button>
+							</Drawer.Trigger>
+							<Drawer.Content data-testid="inner-drawer">
+								<Drawer.Title>내부 제목</Drawer.Title>
+							</Drawer.Content>
+						</Drawer>
+					</Drawer.Content>
+				</Drawer>,
+			);
+			await user.click(screen.getByText("외부 열기"));
+			await user.click(screen.getByText("내부 열기"));
+			expect(
+				screen.getByTestId("outer-drawer").getAttribute("aria-labelledby"),
+			).toBe(screen.getByText("외부 제목").id);
+			expect(
+				screen.getByTestId("inner-drawer").getAttribute("aria-labelledby"),
+			).toBe(screen.getByText("내부 제목").id);
+		});
+	});
+
 	describe("에러 처리", () => {
 		it("Drawer 없이 Trigger를 렌더링하면 에러가 발생한다", () => {
 			expect(() =>
