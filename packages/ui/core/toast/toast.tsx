@@ -9,7 +9,7 @@ import { useCtx } from "@/hooks/use-ctx";
 import { useResolvedId } from "@/hooks/use-resolved-id";
 import { Portal } from "@/primitives/portal";
 import { ToastContext } from "./context";
-import { type ToastAnimation, toastStore } from "./store";
+import { type ToastAnimation, toast, toastStore } from "./store";
 
 export type ToasterProps = {
 	placement?: "top-left" | "top-right" | "bottom-left" | "bottom-right";
@@ -23,6 +23,7 @@ export const Toaster = ({
 	...props
 }: ToasterProps) => {
 	const elMap = useRef<Map<number, HTMLDivElement>>(new Map());
+	const exitingIds = useRef<Set<number>>(new Set());
 
 	const resolvedAnimation =
 		animation === false ? null : (animation ?? getDefaultAnimation(placement));
@@ -34,14 +35,22 @@ export const Toaster = ({
 	);
 
 	const exitToast = async (id: number) => {
+		if (exitingIds.current.has(id)) return;
+		exitingIds.current.add(id);
+
 		const el = elMap.current.get(id);
 		if (el && resolvedAnimation) {
 			await el.animate(resolvedAnimation.exit, resolvedAnimation.options)
 				.finished;
 		}
 		elMap.current.delete(id);
+		exitingIds.current.delete(id);
 		toastStore.remove(id);
 		toastStore.signal();
+	};
+
+	const handleToastClick = (id: number) => {
+		toast.dismiss(id);
 	};
 
 	const onRefMount = (
@@ -92,7 +101,7 @@ export const Toaster = ({
 							key={i.id}
 							ref={(el) => onRefMount(i.id, i.status, el)}
 							style={{ pointerEvents: "auto" }}
-							onClick={() => exitToast(i.id)}
+							onClick={() => handleToastClick(i.id)}
 						>
 							{i.content}
 						</div>

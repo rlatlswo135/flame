@@ -165,6 +165,83 @@ describe("Toast", () => {
 		});
 	});
 
+	describe("닫힘 애니메이션", () => {
+		const originalAnimate = Element.prototype.animate;
+		let exitStarts: Element[] = [];
+		let finishExits: Array<() => void> = [];
+
+		beforeEach(() => {
+			exitStarts = [];
+			finishExits = [];
+			Element.prototype.animate = function (
+				this: Element,
+				keyframes: Keyframe[] | PropertyIndexedKeyframes | null,
+			) {
+				const isExit = Array.isArray(keyframes) && keyframes[0]?.opacity === 1;
+				if (!isExit) {
+					return { finished: Promise.resolve() } as unknown as Animation;
+				}
+				exitStarts.push(this);
+				const finished = new Promise<void>((resolve) => {
+					finishExits.push(resolve);
+				});
+				return { finished } as unknown as Animation;
+			};
+		});
+
+		afterEach(() => {
+			Element.prototype.animate = originalAnimate;
+		});
+
+		const exitCountOf = (text: string) =>
+			exitStarts.filter((el) => el.textContent === text).length;
+
+		it("닫히는 도중 다른 토스트 추가·중복 dismiss·타이머 만료가 겹쳐도 한 번만 시작된다", async () => {
+			render(<Toaster />);
+			let idA = 0;
+			act(() => {
+				idA = toast(<div>A</div>, { timeout: 1000 });
+			});
+
+			act(() => {
+				toast.dismiss(idA);
+			});
+			act(() => {
+				toast(<div>B</div>);
+			});
+			act(() => {
+				toast.dismiss(idA);
+			});
+			act(() => {
+				vi.advanceTimersByTime(1000);
+			});
+
+			expect(exitCountOf("A")).toBe(1);
+
+			await act(async () => {
+				for (const finish of finishExits) finish();
+			});
+			expect(screen.queryByText("A")).not.toBeInTheDocument();
+			expect(screen.getByText("B")).toBeInTheDocument();
+		});
+
+		it("클릭으로 닫는 도중 다시 클릭하거나 다른 토스트가 떠도 한 번만 시작된다", async () => {
+			const user = userEvent.setup();
+			render(<Toaster />);
+			act(() => {
+				toast(<div>A</div>);
+			});
+
+			await user.click(screen.getByText("A"));
+			await user.click(screen.getByText("A"));
+			act(() => {
+				toast(<div>B</div>);
+			});
+
+			expect(exitCountOf("A")).toBe(1);
+		});
+	});
+
 	describe("에러 처리", () => {
 		it("Toast 없이 Title을 렌더링하면 에러가 발생한다", () => {
 			expect(() => render(<Toast.Title>제목</Toast.Title>)).toThrow();
