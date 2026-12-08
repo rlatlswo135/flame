@@ -2,9 +2,11 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Toaster } from "flame-ui";
 import {
 	ClickToDismissExample,
+	CloserExample,
 	CompoundExample,
 	CustomTimeoutExample,
 	DefaultExample,
+	DismissExample,
 } from "./toast.examples";
 
 type Story = StoryObj<typeof meta>;
@@ -16,7 +18,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					"Imperative toast notification system. Call `toast()` to show a notification. Use `Toast` compound components (`Toast.Title`, `Toast.Description`) for structured, accessible content.",
+					"Imperative toast notification system. Call `toast()` to show a notification; it returns the toast id. Call `toast.dismiss(id?)` to close one toast or all. Use `Toast` compound components (`Toast.Title`, `Toast.Description`, `Toast.Closer`) for structured, accessible content.",
 			},
 		},
 	},
@@ -85,11 +87,61 @@ export const ClickToDismiss: Story = {
 		docs: {
 			description: {
 				story:
-					"Click on any toast to dismiss it immediately. This behavior is injected automatically.",
+					"Click on any toast without a `Toast.Closer` to dismiss it immediately. This behavior is injected automatically.",
 			},
 		},
 	},
 	render: () => <ClickToDismissExample />,
+};
+
+export const Closer: Story = {
+	parameters: {
+		docs: {
+			description: {
+				story:
+					"Put `Toast.Closer` inside a toast to dismiss it with a button (keyboard accessible). A toast with a `Toast.Closer` no longer dismisses on click elsewhere. The auto-dismiss timer still runs. Give the button an accessible name (visible text or `aria-label`).",
+			},
+			source: {
+				code: `
+toast(
+  <Toast>
+    <Toast.Title>Upload complete</Toast.Title>
+    <Toast.Closer>
+      <button type="button">Close</button>
+    </Toast.Closer>
+  </Toast>,
+  { timeout: 60000 }
+)
+
+// or a function child
+<Toast.Closer>
+  {({ close }) => <button type="button" onClick={close}>Close</button>}
+</Toast.Closer>
+				`,
+			},
+		},
+	},
+	render: () => <CloserExample />,
+};
+
+export const Dismiss: Story = {
+	parameters: {
+		docs: {
+			description: {
+				story:
+					"`toast()` returns the toast id. `toast.dismiss(id)` closes that toast; `toast.dismiss()` closes all. Dismissed toasts play the same exit animation. Unknown or already-closed ids are ignored.",
+			},
+			source: {
+				code: `
+const id = toast(<div>Uploading…</div>, { timeout: 60000 })
+
+toast.dismiss(id) // close one
+toast.dismiss()   // close all
+				`,
+			},
+		},
+	},
+	render: () => <DismissExample />,
 };
 
 export const Placement: Story = {
