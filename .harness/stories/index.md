@@ -3,7 +3,7 @@
 출처: `~/Desktop/flame-ui-remaining-a11y-prompt.md` (flame-ui 남은 a11y/UX 개선 8단계). 순서는 원문 단계 순서다.
 
 - [S001 — Dialog/Drawer Title·Description으로 접근 가능한 이름 연결](S001/result.md) · 의존: 없음 · 완료
-- [S003 — Toast를 코드와 닫기 버튼으로 닫기 (`toast.dismiss`, `Toast.Closer`)](S003/result.md) · 의존: 없음 · 진행 중
+- [S003 — Toast를 코드와 닫기 버튼으로 닫기 (`toast.dismiss`, `Toast.Closer`)](S003/result.md) · 의존: 없음 · 완료
 - S004 — Toast 자동 닫힘 타이머를 hover·포커스 중 일시정지 · 의존: S003 · 예정
 - S005 — Toast live region 방식 정리(토스트별 role 삽입 vs 미리 마운트된 region) · 의존: S003 · 예정
 - S006 — reduced-motion 일관성(Toast·Accordion·floating transition) · 의존: S005 · 예정
