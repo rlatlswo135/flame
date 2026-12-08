@@ -71,7 +71,7 @@ Components ship no styles — every element forwards your `className` and native
 | `Funnel` | Step-based navigation wizard |
 | `Popover` | Floating, position-aware popups |
 | `Select` | Dropdown select input |
-| `Tabs` | Accessible tab list with active-state tracking (you render the panels) |
+| `Tabs` | Accessible tabs with arrow-key navigation and linked panels |
 | `Toast` | Imperative toast notifications (`Toaster` + `toast()`) |
 | `Tooltip` | Contextual hover and focus tooltips |
 

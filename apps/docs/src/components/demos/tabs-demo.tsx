@@ -1,10 +1,7 @@
 import { Tabs } from "flame-ui";
-import { useState } from "react";
 import { ComponentDemo } from "../component-demo";
 
 function TabsDemo({ t }: { t: Record<string, string> }) {
-	const [activeTab, setActiveTab] = useState("overview");
-
 	const tabs = [
 		{ value: "overview", label: t.overview },
 		{ value: "usage", label: t.usage },
@@ -19,8 +16,11 @@ function TabsDemo({ t }: { t: Record<string, string> }) {
 
 	return (
 		<div className="w-full max-w-md">
-			<Tabs initialTab="overview" onChange={setActiveTab}>
-				<div className="flex border-b border-flame-border mb-4">
+			<Tabs initialTab="overview">
+				<Tabs.List
+					aria-label="Flame"
+					className="flex border-b border-flame-border mb-4"
+				>
 					{tabs.map((tab) => (
 						<Tabs.Item
 							key={tab.value}
@@ -30,9 +30,17 @@ function TabsDemo({ t }: { t: Record<string, string> }) {
 							{tab.label}
 						</Tabs.Item>
 					))}
-				</div>
+				</Tabs.List>
+				{tabs.map((tab) => (
+					<Tabs.Panel
+						key={tab.value}
+						value={tab.value}
+						className="text-sm text-flame-text-secondary"
+					>
+						{content[tab.value]}
+					</Tabs.Panel>
+				))}
 			</Tabs>
-			<p className="text-sm text-flame-text-secondary">{content[activeTab]}</p>
 		</div>
 	);
 }

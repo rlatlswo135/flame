@@ -14,28 +14,21 @@ const t = messages.components.tabs;
 const tc = messages.components;
 
 const demoCode = `import { Tabs } from 'flame-ui';
-import { useState } from 'react';
 
-// Tabs.Item renders the tab buttons only.
-// Panels are your responsibility — render them via onChange state.
+// Tabs.List is the tablist: arrow keys, Home/End and roving tabindex are built in.
+// Tabs.Panel shows only the selected tab's content and is linked to its tab.
 function TabsExample() {
-  const [tab, setTab] = useState('overview');
-
-  const content = {
-    overview: 'Overview content',
-    usage: 'Usage content',
-    api: 'API content',
-  };
-
   return (
-    <>
-      <Tabs initialTab="overview" onChange={setTab}>
+    <Tabs initialTab="overview">
+      <Tabs.List aria-label="Documentation">
         <Tabs.Item value="overview">Overview</Tabs.Item>
         <Tabs.Item value="usage">Usage</Tabs.Item>
         <Tabs.Item value="api">API</Tabs.Item>
-      </Tabs>
-      <p>{content[tab]}</p>
-    </>
+      </Tabs.List>
+      <Tabs.Panel value="overview">Overview content</Tabs.Panel>
+      <Tabs.Panel value="usage">Usage content</Tabs.Panel>
+      <Tabs.Panel value="api">API content</Tabs.Panel>
+    </Tabs>
   );
 }`;
 
@@ -54,9 +47,37 @@ const rootProps = [
     description: t.props.onChange,
   },
   {
+    name: 'orientation',
+    type: '"horizontal" | "vertical"',
+    defaultValue: '"horizontal"',
+    description: t.props.orientation,
+  },
+  {
+    name: 'activation',
+    type: '"auto" | "manual"',
+    defaultValue: '"auto"',
+    description: t.props.activation,
+  },
+];
+const listProps = [
+  {
     name: '...props',
     type: 'ComponentPropsWithoutRef<"div">',
-    description: t.props.rootProps,
+    description: t.props.listProps,
+  },
+];
+const panelProps = [
+  { name: 'value', type: 'string', description: t.props.panelValue },
+  {
+    name: 'keepMounted',
+    type: 'boolean',
+    defaultValue: 'false',
+    description: t.props.panelKeepMounted,
+  },
+  {
+    name: '...props',
+    type: 'ComponentPropsWithoutRef<"div">',
+    description: t.props.panelProps,
   },
 ];
 const itemProps = [
@@ -82,7 +103,9 @@ const itemProps = [
     <section>
       <h2 class="text-xl font-semibold mb-6">{tc.apiReference}</h2>
       <PropsTable title="Tabs" props={rootProps} />
+      <PropsTable title="Tabs.List" props={listProps} />
       <PropsTable title="Tabs.Item" props={itemProps} />
+      <PropsTable title="Tabs.Panel" props={panelProps} />
     </section>
   </div>
 </DocsLayout>

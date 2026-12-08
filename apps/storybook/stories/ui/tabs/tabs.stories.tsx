@@ -11,7 +11,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'A tab bar using semantic HTML (`role="tablist"`, `role="tab"`, `aria-selected`). Manages selection state internally via `initialTab`; optionally notify the parent via `onChange`. Use `Tabs.Item` for each tab button.',
+					"Tabs following the WAI-ARIA tabs pattern. `Tabs.List` is the `tablist` (arrow keys, Home/End, roving tabindex), `Tabs.Item` is each `tab`, and `Tabs.Panel` is the `tabpanel` linked to its tab. Selection state is managed internally via `initialTab`; optionally notify the parent via `onChange`. Give `Tabs.List` an `aria-label` or `aria-labelledby`.",
 			},
 		},
 	},
@@ -30,15 +30,40 @@ const meta = {
 				type: { summary: "(value: string) => void" },
 			},
 		},
+		orientation: {
+			control: "inline-radio",
+			options: ["horizontal", "vertical"],
+			description:
+				"Arrow key axis. `vertical` uses ArrowUp/ArrowDown and sets `aria-orientation`.",
+			table: {
+				type: { summary: '"horizontal" | "vertical"' },
+				defaultValue: { summary: '"horizontal"' },
+			},
+		},
+		activation: {
+			control: "inline-radio",
+			options: ["auto", "manual"],
+			description:
+				"`auto` selects a tab as soon as arrow keys focus it. `manual` only moves focus; Enter/Space selects.",
+			table: {
+				type: { summary: '"auto" | "manual"' },
+				defaultValue: { summary: '"auto"' },
+			},
+		},
 	},
 	args: {
 		initialTab: "home",
 	},
 	render: (props) => (
 		<Tabs {...props}>
-			<Tabs.Item value="home">홈</Tabs.Item>
-			<Tabs.Item value="profile">프로필</Tabs.Item>
-			<Tabs.Item value="settings">설정</Tabs.Item>
+			<Tabs.List aria-label="메뉴">
+				<Tabs.Item value="home">홈</Tabs.Item>
+				<Tabs.Item value="profile">프로필</Tabs.Item>
+				<Tabs.Item value="settings">설정</Tabs.Item>
+			</Tabs.List>
+			<Tabs.Panel value="home">홈 내용</Tabs.Panel>
+			<Tabs.Panel value="profile">프로필 내용</Tabs.Panel>
+			<Tabs.Panel value="settings">설정 내용</Tabs.Panel>
 		</Tabs>
 	),
 } satisfies Meta<typeof Tabs>;
@@ -49,9 +74,14 @@ export const Default: Story = {
 			source: {
 				code: `
 <Tabs initialTab="home">
-  <Tabs.Item value="home">홈</Tabs.Item>
-  <Tabs.Item value="profile">프로필</Tabs.Item>
-  <Tabs.Item value="settings">설정</Tabs.Item>
+  <Tabs.List aria-label="메뉴">
+    <Tabs.Item value="home">홈</Tabs.Item>
+    <Tabs.Item value="profile">프로필</Tabs.Item>
+    <Tabs.Item value="settings">설정</Tabs.Item>
+  </Tabs.List>
+  <Tabs.Panel value="home">홈 내용</Tabs.Panel>
+  <Tabs.Panel value="profile">프로필 내용</Tabs.Panel>
+  <Tabs.Panel value="settings">설정 내용</Tabs.Panel>
 </Tabs>`,
 			},
 		},
@@ -70,9 +100,14 @@ export const WithOnChange: Story = {
 const [selected, setSelected] = useState("home");
 
 <Tabs initialTab="home" onChange={setSelected}>
-  <Tabs.Item value="home">홈</Tabs.Item>
-  <Tabs.Item value="profile">프로필</Tabs.Item>
-  <Tabs.Item value="settings">설정</Tabs.Item>
+  <Tabs.List aria-label="메뉴">
+    <Tabs.Item value="home">홈</Tabs.Item>
+    <Tabs.Item value="profile">프로필</Tabs.Item>
+    <Tabs.Item value="settings">설정</Tabs.Item>
+  </Tabs.List>
+  <Tabs.Panel value="home">홈 내용</Tabs.Panel>
+  <Tabs.Panel value="profile">프로필 내용</Tabs.Panel>
+  <Tabs.Panel value="settings">설정 내용</Tabs.Panel>
 </Tabs>
 <p>선택된 탭: {selected}</p>`,
 			},

@@ -206,13 +206,18 @@
 		},
 		"tabs": {
 			"title": "Tabs",
-			"description": "A headless tab component for switching between content panels. Compose with Item sub-components.",
+			"description": "A headless tab component for switching between content panels, with arrow-key navigation built in. Compose with List, Item, and Panel sub-components.",
 			"props": {
 				"initialTab": "The value of the initially selected tab",
 				"onChange": "Callback when a tab is selected. Receives the selected tab's value",
-				"rootProps": "All native div element attributes. Renders with role=\"tablist\"",
+				"orientation": "Arrow key axis. vertical uses ArrowUp/ArrowDown and sets aria-orientation",
+				"activation": "auto selects a tab as soon as arrow keys focus it. manual only moves focus; Enter/Space selects",
+				"listProps": "All native div element attributes. Renders with role=\"tablist\" and handles arrow keys, Home, and End. Give it an aria-label or aria-labelledby",
 				"itemValue": "Unique value used to identify the tab",
-				"itemProps": "All native button element attributes. Receives role=\"tab\", aria-selected, and data-selected automatically"
+				"itemProps": "All native button element attributes. Receives role=\"tab\", aria-selected, data-selected, and a roving tabindex automatically",
+				"panelValue": "The value of the tab this panel belongs to",
+				"panelKeepMounted": "Keep the panel in the DOM (hidden) while its tab is not selected, preserving its internal state",
+				"panelProps": "All native div element attributes. Receives role=\"tabpanel\" and aria-labelledby automatically"
 			},
 			"demo": {
 				"overview": "Overview",
