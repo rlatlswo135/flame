@@ -20,12 +20,12 @@ function DrawerDemo({ t }: { t: Record<string, string> }) {
 						}`}
 					>
 						<div className="p-6">
-							<h2 className="text-lg font-semibold text-flame-text mb-2">
+							<Drawer.Title className="text-lg font-semibold text-flame-text mb-2">
 								{t.title}
-							</h2>
-							<p className="text-sm text-flame-text-secondary mb-6">
+							</Drawer.Title>
+							<Drawer.Description className="text-sm text-flame-text-secondary mb-6">
 								{t.description}
-							</p>
+							</Drawer.Description>
 							<Drawer.Closer>
 								<button
 									type="button"

@@ -27,8 +27,8 @@ export const DefaultExample = () => (
 					<button type="button">{p}</button>
 				</Drawer.Trigger>
 				<Drawer.Content style={{ ...baseContentStyle, ...PLACEMENT_SIZE[p] }}>
-					<h3>Drawer ({p})</h3>
-					<p>Slide-in panel content.</p>
+					<Drawer.Title>Drawer ({p})</Drawer.Title>
+					<Drawer.Description>Slide-in panel content.</Drawer.Description>
 					<Drawer.Closer>
 						<button type="button">close</button>
 					</Drawer.Closer>
@@ -44,8 +44,10 @@ export const NestedExample = () => (
 			<button type="button">open outer</button>
 		</Drawer.Trigger>
 		<Drawer.Content style={{ ...baseContentStyle, ...PLACEMENT_SIZE.right }}>
-			<h3>Outer Drawer</h3>
-			<p>This is the outer drawer. Open the inner one below.</p>
+			<Drawer.Title>Outer Drawer</Drawer.Title>
+			<Drawer.Description>
+				This is the outer drawer. Open the inner one below.
+			</Drawer.Description>
 			<Drawer>
 				<Drawer.Trigger>
 					<button type="button">open inner</button>
@@ -58,8 +60,10 @@ export const NestedExample = () => (
 						background: "#f9f9f9",
 					}}
 				>
-					<h3>Inner Drawer</h3>
-					<p>ESC closes only this drawer. Focus is trapped here.</p>
+					<Drawer.Title>Inner Drawer</Drawer.Title>
+					<Drawer.Description>
+						ESC closes only this drawer. Focus is trapped here.
+					</Drawer.Description>
 					<Drawer.Closer>
 						<button type="button">close inner</button>
 					</Drawer.Closer>
@@ -88,7 +92,7 @@ export const CustomControlsExample = () => (
 			)}
 		</Drawer.Trigger>
 		<Drawer.Content style={{ ...baseContentStyle, ...PLACEMENT_SIZE.right }}>
-			<h3>Custom Controls</h3>
+			<Drawer.Title>Custom Controls</Drawer.Title>
 			<Drawer.Closer>
 				{({ close }) => (
 					<button
@@ -112,7 +116,7 @@ export const FormExample = () => (
 			<button type="button">open form drawer</button>
 		</Drawer.Trigger>
 		<Drawer.Content style={{ ...baseContentStyle, ...PLACEMENT_SIZE.right }}>
-			<h3>Edit Profile</h3>
+			<Drawer.Title>Edit Profile</Drawer.Title>
 			<form
 				style={{ display: "flex", flexDirection: "column", gap: "12px" }}
 				onSubmit={(e) => e.preventDefault()}

@@ -42,8 +42,8 @@ const meta = {
 				style={{ width: "300px", height: "300px" }}
 				className="dialog-content"
 			>
-				<h1>This is a dialog</h1>
-				<p>This is a dialog content</p>
+				<Dialog.Title>This is a dialog</Dialog.Title>
+				<Dialog.Description>This is a dialog content</Dialog.Description>
 				<Dialog.Closer>
 					<button type="button">close dialog</button>
 				</Dialog.Closer>
@@ -64,6 +64,7 @@ export const KeepMounted: Story = {
 				<button type="button">open dialog</button>
 			</Dialog.Trigger>
 			<Dialog.Content>
+				<Dialog.Title>Keep mounted</Dialog.Title>
 				<KeepMountedExample />
 				<Dialog.Closer>
 					<button type="button">close dialog</button>
@@ -118,7 +119,7 @@ export const CustomControls: Story = {
 						)}
 					</Dialog.Trigger>
 					<Dialog.Content>
-						<h3>Custom Open</h3>
+						<Dialog.Title>Custom Open</Dialog.Title>
 						<Dialog.Closer>
 							{({ close }) => (
 								<button
@@ -154,7 +155,7 @@ export const CustomControls: Story = {
 				)}
 			</Dialog.Trigger>
 			<Dialog.Content>
-				<h3>Custom Open</h3>
+				<Dialog.Title>Custom Open</Dialog.Title>
 				<Dialog.Closer>
 					{({ close }) => (
 						<button

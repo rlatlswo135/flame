@@ -22,6 +22,7 @@ function DrawerExample() {
         <button type="button">right</button>
       </Drawer.Trigger>
       <Drawer.Content className="fixed top-0 right-0 h-full w-80 bg-white">
+        <Drawer.Title>Drawer Panel</Drawer.Title>
         <Drawer.Closer>
           <button type="button">Close</button>
         </Drawer.Closer>
@@ -76,6 +77,20 @@ const contentProps = [
     description: t.props.contentProps,
   },
 ];
+const titleProps = [
+  {
+    name: '...props',
+    type: 'ComponentPropsWithoutRef<"h2">',
+    description: t.props.titleProps,
+  },
+];
+const descriptionProps = [
+  {
+    name: '...props',
+    type: 'ComponentPropsWithoutRef<"p">',
+    description: t.props.descriptionProps,
+  },
+];
 const closerProps = [
   {
     name: 'children',
@@ -88,7 +103,8 @@ const closerProps = [
 <DocsLayout locale={locale} title={`${t.title} — Flame`}>
   <div>
     <h1 class="text-3xl font-bold mb-3">{t.title}</h1>
-    <p class="text-flame-text-secondary mb-8 text-lg leading-relaxed">{t.description}</p>
+    <p class="text-flame-text-secondary mb-4 text-lg leading-relaxed">{t.description}</p>
+    <p class="text-flame-text-secondary mb-8 text-sm leading-relaxed">{t.accessibleName}</p>
 
     <section class="mb-12">
       <h2 class="text-xl font-semibold mb-4">{tc.demo}</h2>
@@ -101,6 +117,8 @@ const closerProps = [
       <PropsTable title="Drawer.Trigger" props={triggerProps} />
       <PropsTable title="Drawer.Content" props={contentProps} />
       <PropsTable title="Drawer.Closer" props={closerProps} />
+      <PropsTable title="Drawer.Title" props={titleProps} />
+      <PropsTable title="Drawer.Description" props={descriptionProps} />
     </section>
   </div>
 </DocsLayout>

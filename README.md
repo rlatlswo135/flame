@@ -39,8 +39,10 @@ function Example() {
       </Dialog.Trigger>
 
       <Dialog.Content>
-        <h2>Hello flame</h2>
-        <p>Headless modal built on the native &lt;dialog&gt; element.</p>
+        <Dialog.Title>Hello flame</Dialog.Title>
+        <Dialog.Description>
+          Headless modal built on the native &lt;dialog&gt; element.
+        </Dialog.Description>
         <Dialog.Closer>
           <button>Close</button>
         </Dialog.Closer>

@@ -69,7 +69,7 @@
 			"title": "Dialog",
 			"description": "A headless modal dialog component built on the native <dialog /> element. Supports outside-click dismissal and keep-mounted mode.",
 			"props": {
-				"children": "Dialog sub-components (Trigger, Content, Closer)",
+				"children": "Dialog sub-components (Trigger, Content, Closer, Title, Description)",
 				"id": "Custom id for the content (dialog) element. Auto-generated if omitted.",
 				"closeOutside": "Close the dialog when clicking outside the content area",
 				"keepMounted": "Keep content mounted in the DOM when dialog is closed",
@@ -77,7 +77,9 @@
 				"onClose": "Called when the dialog closes",
 				"triggerChildren": "A clickable element or render function that receives the open handler. Receives aria-haspopup automatically",
 				"contentProps": "Native dialog element attributes (excluding onClose). Receives an auto-generated id",
-				"closerChildren": "A clickable element or render function that receives the close handler"
+				"closerChildren": "A clickable element or render function that receives the close handler",
+				"titleProps": "Native h2 attributes. Becomes the dialog's accessible name via aria-labelledby (skipped if Content has aria-label or aria-labelledby). id is auto-generated if omitted",
+				"descriptionProps": "Native p attributes. Linked to the dialog via aria-describedby (skipped if Content has aria-describedby). id is auto-generated if omitted"
 			},
 			"demo": {
 				"openDialog": "Open Dialog",
@@ -85,7 +87,8 @@
 				"welcomeDescription": "This is a headless dialog built on the native <dialog /> element. It supports outside-click dismissal and keep-mounted mode.",
 				"cancel": "Cancel",
 				"confirm": "Confirm"
-			}
+			},
+			"accessibleName": "Give the dialog a name so screen readers can announce it: add Dialog.Title, or set aria-label on Dialog.Content when there is no visible title."
 		},
 		"drawer": {
 			"title": "Drawer",
@@ -98,16 +101,19 @@
 				"animation": "Slide animation config (Web Animations API). Defaults to a placement-based slide; pass false to disable. Respects prefers-reduced-motion.",
 				"onOpen": "Called when the drawer opens",
 				"onClose": "Called when the drawer closes",
-				"children": "Drawer sub-components (Trigger, Content, Closer)",
+				"children": "Drawer sub-components (Trigger, Content, Closer, Title, Description)",
 				"triggerChildren": "A clickable element or render function that receives the open handler",
 				"contentProps": "Native dialog element attributes (excluding onClose/onClick). Rendered into the top layer via showModal with focus trapping",
-				"closerChildren": "A clickable element or render function that receives the close handler"
+				"closerChildren": "A clickable element or render function that receives the close handler",
+				"titleProps": "Native h2 attributes. Becomes the drawer's accessible name via aria-labelledby (skipped if Content has aria-label or aria-labelledby). id is auto-generated if omitted",
+				"descriptionProps": "Native p attributes. Linked to the drawer via aria-describedby (skipped if Content has aria-describedby). id is auto-generated if omitted"
 			},
 			"demo": {
 				"title": "Drawer Panel",
 				"description": "This drawer is built on the native <dialog> top layer with focus trapping, ESC key handling, and nested stacking.",
 				"close": "Close"
-			}
+			},
+			"accessibleName": "Give the drawer a name so screen readers can announce it: add Drawer.Title, or set aria-label on Drawer.Content when there is no visible title."
 		},
 		"funnel": {
 			"title": "Funnel",

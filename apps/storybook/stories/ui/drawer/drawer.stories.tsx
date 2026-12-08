@@ -18,6 +18,8 @@ const meta = {
 		"Drawer.Trigger": Drawer.Trigger,
 		"Drawer.Content": Drawer.Content,
 		"Drawer.Closer": Drawer.Closer,
+		"Drawer.Title": Drawer.Title,
+		"Drawer.Description": Drawer.Description,
 	},
 	parameters: {
 		docs: {
@@ -71,8 +73,10 @@ const meta = {
 			<Drawer.Content
 				style={{ ...baseContentStyle, ...PLACEMENT_SIZE[placement] }}
 			>
-				<h3>Drawer</h3>
-				<p>Slide-in panel content goes here.</p>
+				<Drawer.Title>Drawer</Drawer.Title>
+				<Drawer.Description>
+					Slide-in panel content goes here.
+				</Drawer.Description>
 				<Drawer.Closer>
 					<button type="button">close drawer</button>
 				</Drawer.Closer>
@@ -91,8 +95,8 @@ export const Default: Story = {
     <button type="button">open drawer</button>
   </Drawer.Trigger>
   <Drawer.Content>
-    <h3>Drawer</h3>
-    <p>Slide-in panel content goes here.</p>
+    <Drawer.Title>Drawer</Drawer.Title>
+    <Drawer.Description>Slide-in panel content goes here.</Drawer.Description>
     <Drawer.Closer>
       <button type="button">close drawer</button>
     </Drawer.Closer>
@@ -142,6 +146,7 @@ export const CustomControls: Story = {
     )}
   </Drawer.Trigger>
   <Drawer.Content>
+    <Drawer.Title>Custom Controls</Drawer.Title>
     <Drawer.Closer>
       {({ close }) => (
         <button type="button" onClick={() => { console.log("closing"); close(); }}>
@@ -183,12 +188,13 @@ export const Nested: Story = {
     <button>open outer</button>
   </Drawer.Trigger>
   <Drawer.Content>
+    <Drawer.Title>Outer Drawer</Drawer.Title>
     <Drawer>
       <Drawer.Trigger>
         <button>open inner</button>
       </Drawer.Trigger>
       <Drawer.Content>
-        <p>Inner drawer</p>
+        <Drawer.Title>Inner Drawer</Drawer.Title>
         <Drawer.Closer><button>close</button></Drawer.Closer>
       </Drawer.Content>
     </Drawer>

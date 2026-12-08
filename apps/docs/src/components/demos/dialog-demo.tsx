@@ -14,10 +14,12 @@ function DialogDemo({ t }: { t: Record<string, string> }) {
 			</Dialog.Trigger>
 			<Dialog.Content className="rounded-xl border border-flame-border shadow-2xl bg-flame-bg text-flame-text backdrop:bg-black/40 p-0 max-w-[420px] w-[90vw]">
 				<div className="p-6">
-					<h2 className="text-lg font-semibold mb-2">{t.welcomeTitle}</h2>
-					<p className="text-sm text-flame-text-secondary mb-6">
+					<Dialog.Title className="text-lg font-semibold mb-2">
+						{t.welcomeTitle}
+					</Dialog.Title>
+					<Dialog.Description className="text-sm text-flame-text-secondary mb-6">
 						{t.welcomeDescription}
-					</p>
+					</Dialog.Description>
 					<div className="flex justify-end gap-3">
 						<Dialog.Closer>
 							<button

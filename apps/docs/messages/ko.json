@@ -69,7 +69,7 @@
 			"title": "Dialog",
 			"description": "네이티브 <dialog /> 요소 기반의 헤드리스 모달 다이얼로그 컴포넌트. 외부 클릭 닫기 및 keep-mounted 모드를 지원합니다.",
 			"props": {
-				"children": "Dialog 하위 컴포넌트 (Trigger, Content, Closer)",
+				"children": "Dialog 하위 컴포넌트 (Trigger, Content, Closer, Title, Description)",
 				"id": "콘텐츠(dialog) 요소의 커스텀 id. 생략 시 자동 생성.",
 				"closeOutside": "콘텐츠 영역 외부 클릭 시 다이얼로그 닫기",
 				"keepMounted": "다이얼로그가 닫힌 상태에서도 DOM에 콘텐츠 유지",
@@ -77,7 +77,9 @@
 				"onClose": "다이얼로그가 닫힐 때 호출",
 				"triggerChildren": "클릭 가능한 요소 또는 open 핸들러를 받는 렌더 함수. aria-haspopup 자동 적용",
 				"contentProps": "네이티브 dialog 요소 속성 (onClose 제외). 자동 생성된 id 적용",
-				"closerChildren": "클릭 가능한 요소 또는 close 핸들러를 받는 렌더 함수"
+				"closerChildren": "클릭 가능한 요소 또는 close 핸들러를 받는 렌더 함수",
+				"titleProps": "네이티브 h2 요소 속성. aria-labelledby로 다이얼로그의 접근 가능한 이름이 됨 (Content에 aria-label 또는 aria-labelledby가 있으면 연결하지 않음). id 생략 시 자동 생성",
+				"descriptionProps": "네이티브 p 요소 속성. aria-describedby로 다이얼로그 설명에 연결됨 (Content에 aria-describedby가 있으면 연결하지 않음). id 생략 시 자동 생성"
 			},
 			"demo": {
 				"openDialog": "다이얼로그 열기",
@@ -85,7 +87,8 @@
 				"welcomeDescription": "네이티브 <dialog /> 요소 기반의 헤드리스 다이얼로그입니다. 외부 클릭 닫기 및 keep-mounted 모드를 지원합니다.",
 				"cancel": "취소",
 				"confirm": "확인"
-			}
+			},
+			"accessibleName": "스크린리더가 다이얼로그를 알릴 수 있도록 Dialog.Title을 넣거나, 보이는 제목이 없으면 Dialog.Content에 aria-label을 지정하세요."
 		},
 		"drawer": {
 			"title": "Drawer",
@@ -98,16 +101,19 @@
 				"animation": "슬라이드 애니메이션 설정 (Web Animations API). 기본값은 placement에 따른 슬라이드이며, false로 비활성화할 수 있습니다. prefers-reduced-motion을 따릅니다.",
 				"onOpen": "드로어가 열릴 때 호출",
 				"onClose": "드로어가 닫힐 때 호출",
-				"children": "Drawer 하위 컴포넌트 (Trigger, Content, Closer)",
+				"children": "Drawer 하위 컴포넌트 (Trigger, Content, Closer, Title, Description)",
 				"triggerChildren": "클릭 가능한 요소 또는 open 핸들러를 받는 렌더 함수",
 				"contentProps": "네이티브 dialog 요소 속성 (onClose/onClick 제외). showModal로 top layer에 렌더링되어 포커스 트랩 적용",
-				"closerChildren": "클릭 가능한 요소 또는 close 핸들러를 받는 렌더 함수"
+				"closerChildren": "클릭 가능한 요소 또는 close 핸들러를 받는 렌더 함수",
+				"titleProps": "네이티브 h2 요소 속성. aria-labelledby로 드로어의 접근 가능한 이름이 됨 (Content에 aria-label 또는 aria-labelledby가 있으면 연결하지 않음). id 생략 시 자동 생성",
+				"descriptionProps": "네이티브 p 요소 속성. aria-describedby로 드로어 설명에 연결됨 (Content에 aria-describedby가 있으면 연결하지 않음). id 생략 시 자동 생성"
 			},
 			"demo": {
 				"title": "Drawer 패널",
 				"description": "이 드로어는 네이티브 <dialog> top layer 기반으로 포커스 트랩, ESC 키 처리, 중첩 스태킹을 제공합니다.",
 				"close": "닫기"
-			}
+			},
+			"accessibleName": "스크린리더가 드로어를 알릴 수 있도록 Drawer.Title을 넣거나, 보이는 제목이 없으면 Drawer.Content에 aria-label을 지정하세요."
 		},
 		"funnel": {
 			"title": "Funnel",
