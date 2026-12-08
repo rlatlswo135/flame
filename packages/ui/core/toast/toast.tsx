@@ -2,13 +2,18 @@
 
 import {
 	type ComponentPropsWithRef,
+	type ReactNode,
+	useLayoutEffect,
 	useRef,
+	useState,
 	useSyncExternalStore,
 } from "react";
+import type { ElementFnChildren } from "@/core/types";
 import { useCtx } from "@/hooks/use-ctx";
 import { useResolvedId } from "@/hooks/use-resolved-id";
 import { Portal } from "@/primitives/portal";
-import { ToastContext } from "./context";
+import { cloneSingleElement } from "../utils";
+import { ToastContext, ToastItemContext } from "./context";
 import { type ToastAnimation, toast, toastStore } from "./store";
 
 export type ToasterProps = {
@@ -47,10 +52,6 @@ export const Toaster = ({
 		exitingIds.current.delete(id);
 		toastStore.remove(id);
 		toastStore.signal();
-	};
-
-	const handleToastClick = (id: number) => {
-		toast.dismiss(id);
 	};
 
 	const onRefMount = (
@@ -96,19 +97,52 @@ export const Toaster = ({
 					}}
 				>
 					{toasts.map((i) => (
-						// biome-ignore lint/a11y/noStaticElementInteractions: this is a toast wrapper
-						<div
+						<ToastItem
 							key={i.id}
-							ref={(el) => onRefMount(i.id, i.status, el)}
-							style={{ pointerEvents: "auto" }}
-							onClick={() => handleToastClick(i.id)}
+							id={i.id}
+							status={i.status}
+							onRefMount={onRefMount}
 						>
 							{i.content}
-						</div>
+						</ToastItem>
 					))}
 				</div>
 			</section>
 		</Portal>
+	);
+};
+
+type ToastItemProps = {
+	id: number;
+	status: string;
+	onRefMount: (id: number, status: string, el: HTMLDivElement | null) => void;
+	children: ReactNode;
+};
+
+const ToastItem = ({ id, status, onRefMount, children }: ToastItemProps) => {
+	const [closerCount, setCloserCount] = useState(0);
+	const hasCloser = closerCount > 0;
+
+	const dismiss = () => {
+		toast.dismiss(id);
+	};
+
+	const handleClick = () => {
+		if (hasCloser) return;
+		dismiss();
+	};
+
+	return (
+		<ToastItemContext value={{ dismiss, setCloserCount }}>
+			{/** biome-ignore lint/a11y/noStaticElementInteractions: this is a toast wrapper */}
+			<div
+				ref={(el) => onRefMount(id, status, el)}
+				style={{ pointerEvents: "auto" }}
+				onClick={handleClick}
+			>
+				{children}
+			</div>
+		</ToastItemContext>
 	);
 };
 
@@ -156,9 +190,25 @@ const Description = ({ children, ...props }: ToastDescriptionProps) => {
 	);
 };
 
+export type ToastCloserProps = ElementFnChildren<{ close: () => void }>;
+
+const Closer = ({ children }: ToastCloserProps) => {
+	const { dismiss, setCloserCount } = useCtx(ToastItemContext);
+
+	useLayoutEffect(() => {
+		setCloserCount((count) => count + 1);
+		return () => setCloserCount((count) => count - 1);
+	}, [setCloserCount]);
+
+	if (typeof children === "function") return children({ close: dismiss });
+
+	return cloneSingleElement(children, { onClick: dismiss });
+};
+
 export const Toast = Object.assign(ToastRoot, {
 	Title,
 	Description,
+	Closer,
 });
 
 const placementStyle = {

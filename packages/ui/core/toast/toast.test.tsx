@@ -1,5 +1,6 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { toast, toastStore } from "./store";
 import { Toast, Toaster } from "./toast";
 
@@ -242,7 +243,117 @@ describe("Toast", () => {
 		});
 	});
 
+	describe("Toast.Closer", () => {
+		it("Closer가 든 토스트는 본문 클릭에 남고 닫기 버튼 클릭에 그 토스트만 사라진다", async () => {
+			const { user } = renderToaster();
+			act(() => {
+				toast(
+					<Toast>
+						<Toast.Title>업로드 완료</Toast.Title>
+						<Toast.Closer>
+							<button type="button">닫기</button>
+						</Toast.Closer>
+					</Toast>,
+					{ timeout: 60000 },
+				);
+				toast(<div>다른 토스트</div>, { timeout: 60000 });
+			});
+
+			await user.click(screen.getByText("업로드 완료"));
+			expect(screen.getByText("업로드 완료")).toBeInTheDocument();
+
+			await user.click(screen.getByRole("button", { name: "닫기" }));
+			expect(screen.queryByText("업로드 완료")).not.toBeInTheDocument();
+			expect(screen.getByText("다른 토스트")).toBeInTheDocument();
+		});
+
+		it("함수 children으로 쓴 Closer도 본문 클릭에 남고 close 호출에 사라진다", async () => {
+			const { user } = renderToaster();
+			act(() => {
+				toast(
+					<div>
+						<span>본문</span>
+						<Toast.Closer>
+							{({ close }) => (
+								<button type="button" onClick={close}>
+									닫기
+								</button>
+							)}
+						</Toast.Closer>
+					</div>,
+					{ timeout: 60000 },
+				);
+			});
+
+			await user.click(screen.getByText("본문"));
+			expect(screen.getByText("본문")).toBeInTheDocument();
+
+			await user.click(screen.getByRole("button", { name: "닫기" }));
+			expect(screen.queryByText("본문")).not.toBeInTheDocument();
+		});
+
+		it("Closer가 있어도 timeout이 지나면 사라진다", () => {
+			renderToaster();
+			act(() => {
+				toast(
+					<div>
+						<span>자동 닫힘</span>
+						<Toast.Closer>
+							<button type="button">닫기</button>
+						</Toast.Closer>
+					</div>,
+					{ timeout: 3000 },
+				);
+			});
+
+			act(() => {
+				vi.advanceTimersByTime(3000);
+			});
+			expect(screen.queryByText("자동 닫힘")).not.toBeInTheDocument();
+		});
+
+		it("Closer가 나중에 생기면 클릭 닫힘이 꺼지고, 사라지면 다시 켜진다", async () => {
+			const { user } = renderToaster();
+			let setShowCloser: (show: boolean) => void = () => {};
+			const Content = () => {
+				const [showCloser, setShow] = useState(false);
+				setShowCloser = setShow;
+				return (
+					<div>
+						<span>본문</span>
+						{showCloser && (
+							<Toast.Closer>
+								<button type="button">닫기</button>
+							</Toast.Closer>
+						)}
+					</div>
+				);
+			};
+			act(() => {
+				toast(<Content />, { timeout: 60000 });
+			});
+
+			act(() => setShowCloser(true));
+			await user.click(screen.getByText("본문"));
+			expect(screen.getByText("본문")).toBeInTheDocument();
+
+			act(() => setShowCloser(false));
+			await user.click(screen.getByText("본문"));
+			expect(screen.queryByText("본문")).not.toBeInTheDocument();
+		});
+	});
+
 	describe("에러 처리", () => {
+		it("토스트 밖에서 Closer를 렌더링하면 에러가 발생한다", () => {
+			expect(() =>
+				render(
+					<Toast.Closer>
+						<button type="button">닫기</button>
+					</Toast.Closer>,
+				),
+			).toThrow();
+		});
+
 		it("Toast 없이 Title을 렌더링하면 에러가 발생한다", () => {
 			expect(() => render(<Toast.Title>제목</Toast.Title>)).toThrow();
 		});
