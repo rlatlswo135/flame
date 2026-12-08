@@ -1,10 +1,25 @@
 "use client";
 
-import { FloatingFocusManager } from "@floating-ui/react";
+import {
+	FloatingFocusManager,
+	FloatingList,
+	type UseInteractionsReturn,
+	useInteractions,
+	useListItem,
+	useListNavigation,
+	useTypeahead,
+} from "@floating-ui/react";
 import {
 	type ComponentPropsWithoutRef,
 	cloneElement,
+	type KeyboardEvent,
+	type MouseEvent,
 	type PropsWithChildren,
+	useCallback,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+	useState,
 } from "react";
 import type { OmitUnion } from "@/core/types";
 import { useCtx } from "@/hooks/use-ctx";
@@ -14,6 +29,7 @@ import {
 	type FloatingTriggerProps,
 	useFloatingBase,
 } from "@/hooks/use-floating-base";
+import { useResolvedId } from "@/hooks/use-resolved-id";
 import { OptionalPortal } from "@/primitives/optional-portal";
 import { SelectContext } from "./context";
 
@@ -28,49 +44,181 @@ const SelectRoot = ({
 	onChange,
 	...props
 }: PropsWithChildren<SelectRootProps>) => {
-	const base = useFloatingBase({ click: { enabled: true }, ...props });
+	// role "select": Trigger는 combobox(aria-haspopup="listbox"), Options는 listbox, Option은 option이 된다.
+	const base = useFloatingBase({
+		click: { enabled: true },
+		role: { role: "select" },
+		...props,
+	});
 
-	const context = {
+	const { context } = base.floating;
+
+	const elementsRef = useRef<(HTMLElement | null)[]>([]);
+	const labelsRef = useRef<(string | null)[]>([]);
+
+	const [activeIndex, setActiveIndex] = useState<number | null>(null);
+
+	// Option은 열려 있을 때만 마운트되므로, 선택된 value의 인덱스를 닫힌 뒤에도 기억해 둔다.
+	// value가 바뀌면 기억한 인덱스는 자동으로 무효가 된다.
+	const [selected, setSelected] = useState<{
+		value: string;
+		index: number;
+	} | null>(null);
+	// 아직 인덱스를 모르면(첫 오픈) 첫 옵션을 가리켜 둔다. Option이 마운트되며 실제 인덱스를 알려오면
+	// 그쪽으로 옮겨간다. null로 두면 floating-ui가 "선택 없음"으로 보고 첫 옵션 포커스를 예약해,
+	// 뒤늦게 도착한 실제 인덱스를 덮어쓴다.
+	const isSelectedIndexKnown = selected?.value === value;
+	const selectedIndex = isSelectedIndexKnown ? selected.index : 0;
+
+	const registerSelected = useCallback((value: string, index: number) => {
+		setSelected((prev) => {
+			const isAlreadyRegistered = prev?.value === value && prev.index === index;
+
+			// 같은 객체를 돌려줘 불필요한 리렌더를 막는다.
+			return isAlreadyRegistered ? prev : { value, index };
+		});
+	}, []);
+
+	const listNavigation = useListNavigation(context, {
+		listRef: elementsRef,
+		activeIndex,
+		selectedIndex,
+		onNavigate: setActiveIndex,
+	});
+
+	const typeahead = useTypeahead(context, {
+		enabled: context.open,
+		listRef: labelsRef,
+		activeIndex,
+		selectedIndex,
+		onMatch: setActiveIndex,
+	});
+
+	const list = useInteractions([listNavigation, typeahead]);
+
+	// Select.Label이 마운트돼 있으면 그 id. Trigger와 listbox의 이름으로 쓴다.
+	const [labelId, setLabelId] = useState<string | null>(null);
+
+	const triggerElement = base.floating.elements.domReference;
+
+	// base(click/dismiss/role)와 list(방향키/타입어헤드)의 prop getter를 하나로 합친다.
+	const interactions = useMemo<UseInteractionsReturn>(
+		() => ({
+			getReferenceProps: (userProps) =>
+				base.interactions.getReferenceProps(list.getReferenceProps(userProps)),
+			getFloatingProps: (userProps) =>
+				base.interactions.getFloatingProps(
+					list.getFloatingProps({
+						...getInheritedName(triggerElement, userProps),
+						...userProps,
+					}),
+				),
+			getItemProps: (userProps) =>
+				base.interactions.getItemProps({
+					...list.getItemProps(userProps),
+					active: userProps?.active,
+					selected: userProps?.selected,
+				}),
+		}),
+		[base.interactions, list, triggerElement],
+	);
+
+	const ctx = {
 		...base,
+		interactions,
 		value,
 		onChange,
+		activeIndex,
+		registerSelected,
+		elementsRef,
+		labelsRef,
+		labelId,
+		setLabelId,
 	};
 
-	return <SelectContext value={context}>{children}</SelectContext>;
+	return <SelectContext value={ctx}>{children}</SelectContext>;
 };
 
 export type SelectTriggerProps = FloatingTriggerProps;
 
 const Trigger = ({ children }: SelectTriggerProps) => {
-	const { baseTriggerProps, interactions } = useCtx(SelectContext);
+	const { baseTriggerProps, interactions, labelId } = useCtx(SelectContext);
 
 	const triggerProps = interactions.getReferenceProps(baseTriggerProps);
 
-	return cloneElement(children, triggerProps);
+	// 소비자가 Trigger에 직접 준 이름이 있으면 그것을 우선한다.
+	const shouldNameByLabel =
+		labelId !== null && !hasOwnName(children.props as NameProps);
+
+	return cloneElement(children, {
+		...triggerProps,
+		...(shouldNameByLabel && { "aria-labelledby": labelId }),
+	});
+};
+
+export type SelectLabelProps = ComponentPropsWithoutRef<"span">;
+
+const Label = ({
+	id: idProp,
+	onClick,
+	children,
+	...props
+}: SelectLabelProps) => {
+	const id = useResolvedId(idProp);
+	const { floating, setLabelId } = useCtx(SelectContext);
+
+	useLayoutEffect(() => {
+		setLabelId(id);
+		return () => setLabelId(null);
+	}, [id, setLabelId]);
+
+	// 네이티브 <label>처럼 누르면 Trigger로 포커스를 옮긴다. (<label for>는 버튼을 "클릭"해
+	// Select를 열어버리므로 쓰지 않는다.)
+	const handleClick = (event: MouseEvent<HTMLSpanElement>) => {
+		onClick?.(event);
+
+		const trigger = floating.refs.domReference.current;
+		if (trigger instanceof HTMLElement) trigger.focus();
+	};
+
+	return (
+		// biome-ignore lint/a11y/noStaticElementInteractions: 네이티브 label의 클릭 동작을 흉내낸다
+		<span {...props} id={id} onClick={handleClick}>
+			{children}
+		</span>
+	);
 };
 
 export type SelectOptionsProps = FloatingContentProps<"div">;
 
 const Options = ({ children, portal, ...props }: SelectOptionsProps) => {
-	const { floating, transition, interactions, baseContentProps } =
-		useCtx(SelectContext);
+	const {
+		floating,
+		transition,
+		interactions,
+		baseContentProps,
+		elementsRef,
+		labelsRef,
+	} = useCtx(SelectContext);
 
 	const shouldMount = transition ? transition.isMounted : floating.context.open;
 
 	if (!shouldMount) return null;
 
 	if (typeof children === "function")
-		return children({ floating, interactions });
+		return (
+			<FloatingList elementsRef={elementsRef} labelsRef={labelsRef}>
+				{children({ floating, interactions })}
+			</FloatingList>
+		);
 
 	return (
 		<OptionalPortal portal={portal}>
 			<FloatingFocusManager context={floating.context} modal>
-				<div
-					{...interactions.getFloatingProps(props)}
-					{...baseContentProps}
-					role="listbox"
-				>
-					{children}
+				<div {...interactions.getFloatingProps(props)} {...baseContentProps}>
+					<FloatingList elementsRef={elementsRef} labelsRef={labelsRef}>
+						{children}
+					</FloatingList>
 				</div>
 			</FloatingFocusManager>
 		</OptionalPortal>
@@ -79,26 +227,89 @@ const Options = ({ children, portal, ...props }: SelectOptionsProps) => {
 
 export type SelectOptionProps = ComponentPropsWithoutRef<"div"> & {
 	value: string;
+	/** 타입어헤드에 쓸 텍스트. 생략하면 옵션의 textContent를 쓴다. */
+	label?: string;
 };
 
-const Option = ({ value, children, ...props }: SelectOptionProps) => {
-	const { value: selectedValue, onChange, floating } = useCtx(SelectContext);
+const Option = ({
+	value,
+	label,
+	children,
+	onClick,
+	onKeyDown,
+	onKeyUp,
+	...props
+}: SelectOptionProps) => {
+	const {
+		value: selectedValue,
+		onChange,
+		floating,
+		interactions,
+		activeIndex,
+		registerSelected,
+	} = useCtx(SelectContext);
 
-	const onClick = () => {
+	const { ref, index } = useListItem({ label });
+
+	// useListItem은 목록에 등록되기 전까지 index를 -1로 준다.
+	const isRegistered = index >= 0;
+	const isActive = isRegistered && activeIndex === index;
+	const isSelected = value === selectedValue;
+
+	useLayoutEffect(() => {
+		if (isSelected && isRegistered) registerSelected(value, index);
+	}, [isSelected, isRegistered, index, value, registerSelected]);
+
+	const select = () => {
+		if (isRegistered) registerSelected(value, index);
 		onChange(value);
 		floating.context.onOpenChange(false);
 	};
 
-	// NOTE(a11y): listbox 키보드 내비게이션 미구현. option이 tabIndex=0로 탭 순회만 되고
-	// 방향키 roving·타입어헤드(useListNavigation/useTypeahead)가 없어 완전한 listbox 패턴은 아니다.
+	const handleClick = (event: MouseEvent<HTMLDivElement>) => {
+		onClick?.(event);
+		select();
+	};
+
+	const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+		onKeyDown?.(event);
+
+		if (event.key === "Enter") {
+			event.preventDefault();
+			select();
+		}
+
+		// Space는 keyup에서 선택한다(네이티브 button과 동일). 여기선 페이지 스크롤만 막는다.
+		if (event.key === " ") event.preventDefault();
+	};
+
+	const handleKeyUp = (event: KeyboardEvent<HTMLDivElement>) => {
+		onKeyUp?.(event);
+
+		// 타입어헤드 입력 중의 Space는 검색어의 일부다.
+		const isTypingAhead = floating.context.dataRef.current.typing;
+		const isSpace = event.key === " ";
+
+		if (isSpace && !isTypingAhead) select();
+	};
+
+	const itemProps = interactions.getItemProps({
+		...props,
+		active: isActive,
+		selected: isSelected,
+		onClick: handleClick,
+		onKeyDown: handleKeyDown,
+		onKeyUp: handleKeyUp,
+	});
+
 	return (
 		<div
-			tabIndex={0}
-			role="option"
-			aria-selected={value === selectedValue}
+			ref={ref}
+			// roving tabindex: 가리키고 있는 옵션 하나만 탭 순서에 들어간다.
+			tabIndex={isActive ? 0 : -1}
 			data-value={value}
-			onClick={onClick}
-			{...props}
+			data-active={isActive}
+			{...itemProps}
 		>
 			{children}
 		</div>
@@ -106,7 +317,35 @@ const Option = ({ value, children, ...props }: SelectOptionProps) => {
 };
 
 export const Select = Object.assign(SelectRoot, {
+	Label,
 	Option,
 	Trigger,
 	Options,
 });
+
+type NameProps = {
+	"aria-label"?: string;
+	"aria-labelledby"?: string;
+};
+
+const hasOwnName = (props?: NameProps) =>
+	props?.["aria-label"] != null || props?.["aria-labelledby"] != null;
+
+/**
+ * listbox는 Trigger의 이름을 물려받는다. (열려 있는 동안 Trigger는 접근성 트리에서 숨겨지므로
+ * listbox가 스스로 "무엇을 고르는 목록인지" 말할 수 있어야 한다.)
+ */
+const getInheritedName = (
+	trigger: Element | null,
+	ownProps?: NameProps,
+): NameProps => {
+	if (!trigger || hasOwnName(ownProps)) return {};
+
+	const labelledBy = trigger.getAttribute("aria-labelledby");
+	if (labelledBy) return { "aria-labelledby": labelledBy };
+
+	const label = trigger.getAttribute("aria-label");
+	if (label) return { "aria-label": label };
+
+	return {};
+};

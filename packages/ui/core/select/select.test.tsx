@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Select } from "./select";
 
@@ -91,6 +91,290 @@ describe("Select", () => {
 			await user.click(screen.getByText("선택"));
 			await user.click(screen.getByText("바나나"));
 			expect(onClose).toHaveBeenCalledOnce();
+		});
+	});
+
+	describe("ARIA", () => {
+		it("Trigger는 combobox이고 listbox를 연다고 알린다", () => {
+			renderSelect();
+			const trigger = screen.getByRole("combobox");
+			expect(trigger).toHaveAttribute("aria-haspopup", "listbox");
+			expect(trigger).toHaveAttribute("aria-expanded", "false");
+		});
+
+		it("열리면 listbox와 option이 노출되고 선택된 option만 aria-selected다", async () => {
+			const { user } = renderSelect({ value: "banana" });
+			await user.click(screen.getByRole("combobox"));
+
+			expect(screen.getByRole("listbox")).toBeInTheDocument();
+			// 열려 있는 동안은 modal 포커스 관리가 바깥(Trigger 포함)을 접근성 트리에서 숨긴다.
+			expect(screen.getByRole("combobox", { hidden: true })).toHaveAttribute(
+				"aria-expanded",
+				"true",
+			);
+			expect(screen.getByRole("option", { name: "바나나" })).toHaveAttribute(
+				"aria-selected",
+				"true",
+			);
+			expect(screen.getByRole("option", { name: "사과" })).toHaveAttribute(
+				"aria-selected",
+				"false",
+			);
+		});
+	});
+
+	describe("키보드", () => {
+		const openByKeyboard = async (user: ReturnType<typeof userEvent.setup>) => {
+			await user.tab();
+			await user.keyboard("{Enter}");
+		};
+
+		it("열리면 첫 옵션에 포커스가 간다", async () => {
+			const { user } = renderSelect();
+			await openByKeyboard(user);
+			await waitFor(() => expect(screen.getByText("사과")).toHaveFocus());
+		});
+
+		it("선택된 값이 있으면 열릴 때 그 옵션에 포커스가 간다", async () => {
+			const { user } = renderSelect({ value: "cherry" });
+			await openByKeyboard(user);
+			await waitFor(() => expect(screen.getByText("체리")).toHaveFocus());
+		});
+
+		it("ArrowDown/ArrowUp으로 옵션 사이를 이동한다", async () => {
+			const { user } = renderSelect();
+			await openByKeyboard(user);
+			await waitFor(() => expect(screen.getByText("사과")).toHaveFocus());
+
+			await user.keyboard("{ArrowDown}");
+			expect(screen.getByText("바나나")).toHaveFocus();
+
+			await user.keyboard("{ArrowDown}");
+			expect(screen.getByText("체리")).toHaveFocus();
+
+			await user.keyboard("{ArrowUp}");
+			expect(screen.getByText("바나나")).toHaveFocus();
+		});
+
+		it("끝에서 순환하지 않는다", async () => {
+			const { user } = renderSelect({ value: "cherry" });
+			await openByKeyboard(user);
+			await waitFor(() => expect(screen.getByText("체리")).toHaveFocus());
+
+			await user.keyboard("{ArrowDown}");
+			expect(screen.getByText("체리")).toHaveFocus();
+		});
+
+		it("Home/End로 처음/끝 옵션으로 이동한다", async () => {
+			const { user } = renderSelect();
+			await openByKeyboard(user);
+			await waitFor(() => expect(screen.getByText("사과")).toHaveFocus());
+
+			await user.keyboard("{End}");
+			expect(screen.getByText("체리")).toHaveFocus();
+
+			await user.keyboard("{Home}");
+			expect(screen.getByText("사과")).toHaveFocus();
+		});
+
+		it("가리키고 있는 옵션만 탭 순서에 들어간다 (roving tabindex)", async () => {
+			const { user } = renderSelect();
+			await openByKeyboard(user);
+			await waitFor(() => expect(screen.getByText("사과")).toHaveFocus());
+
+			expect(screen.getByText("사과")).toHaveAttribute("tabindex", "0");
+			expect(screen.getByText("바나나")).toHaveAttribute("tabindex", "-1");
+			expect(screen.getByText("체리")).toHaveAttribute("tabindex", "-1");
+		});
+
+		it("Enter로 가리키던 옵션을 선택하고 닫는다", async () => {
+			const { user, onChange } = renderSelect();
+			await openByKeyboard(user);
+			await waitFor(() => expect(screen.getByText("사과")).toHaveFocus());
+
+			await user.keyboard("{ArrowDown}{Enter}");
+
+			expect(onChange).toHaveBeenCalledExactlyOnceWith("banana");
+			expect(screen.queryByTestId("options")).not.toBeInTheDocument();
+		});
+
+		it("Space로 가리키던 옵션을 선택하고 닫는다", async () => {
+			const { user, onChange } = renderSelect();
+			await openByKeyboard(user);
+			await waitFor(() => expect(screen.getByText("사과")).toHaveFocus());
+
+			await user.keyboard("{ArrowDown}{ArrowDown} ");
+
+			expect(onChange).toHaveBeenCalledExactlyOnceWith("cherry");
+			expect(screen.queryByTestId("options")).not.toBeInTheDocument();
+		});
+
+		it("선택 후 포커스가 Trigger로 돌아간다", async () => {
+			const { user } = renderSelect();
+			await openByKeyboard(user);
+			await waitFor(() => expect(screen.getByText("사과")).toHaveFocus());
+
+			await user.keyboard("{Enter}");
+
+			await waitFor(() => expect(screen.getByText("선택")).toHaveFocus());
+		});
+
+		it("닫힌 Trigger에서 ArrowDown을 누르면 열린다", async () => {
+			const { user } = renderSelect();
+			await user.tab();
+			await user.keyboard("{ArrowDown}");
+			expect(screen.getByTestId("options")).toBeInTheDocument();
+		});
+
+		it("글자를 입력하면 해당 옵션으로 이동한다 (타입어헤드)", async () => {
+			const { user } = renderSelect();
+			await openByKeyboard(user);
+			await waitFor(() => expect(screen.getByText("사과")).toHaveFocus());
+
+			await user.keyboard("체");
+			expect(screen.getByText("체리")).toHaveFocus();
+		});
+
+		it("label prop이 있으면 타입어헤드는 label을 기준으로 한다", async () => {
+			const user = userEvent.setup();
+			render(
+				<Select value="" onChange={vi.fn()}>
+					<Select.Trigger>
+						<button type="button">선택</button>
+					</Select.Trigger>
+					<Select.Options>
+						<Select.Option value="apple">사과</Select.Option>
+						<Select.Option value="kiwi" label="kiwi">
+							🥝
+						</Select.Option>
+					</Select.Options>
+				</Select>,
+			);
+			await openByKeyboard(user);
+			await waitFor(() => expect(screen.getByText("사과")).toHaveFocus());
+
+			await user.keyboard("k");
+			expect(screen.getByText("🥝")).toHaveFocus();
+		});
+	});
+
+	describe("Option 핸들러 합성", () => {
+		it("소비자가 준 onClick도 함께 호출된다", async () => {
+			const user = userEvent.setup();
+			const onChange = vi.fn();
+			const onClick = vi.fn();
+			render(
+				<Select value="" onChange={onChange}>
+					<Select.Trigger>
+						<button type="button">선택</button>
+					</Select.Trigger>
+					<Select.Options>
+						<Select.Option value="apple" onClick={onClick}>
+							사과
+						</Select.Option>
+					</Select.Options>
+				</Select>,
+			);
+			await user.click(screen.getByText("선택"));
+			await user.click(screen.getByText("사과"));
+
+			expect(onClick).toHaveBeenCalledOnce();
+			expect(onChange).toHaveBeenCalledExactlyOnceWith("apple");
+		});
+	});
+
+	describe("이름(Label)", () => {
+		const renderNamed = ({
+			label = true,
+			triggerProps,
+			optionsProps,
+		}: {
+			label?: boolean;
+			triggerProps?: Record<string, string>;
+			optionsProps?: Record<string, string>;
+		} = {}) => {
+			const user = userEvent.setup();
+
+			render(
+				<Select value="" onChange={vi.fn()}>
+					{label && <Select.Label>과일</Select.Label>}
+					<Select.Trigger>
+						<button type="button" {...triggerProps}>
+							선택
+						</button>
+					</Select.Trigger>
+					<Select.Options {...optionsProps}>
+						<Select.Option value="apple">사과</Select.Option>
+					</Select.Options>
+				</Select>,
+			);
+
+			return { user };
+		};
+
+		it("Label이 있으면 Trigger의 이름이 된다", () => {
+			renderNamed();
+			expect(
+				screen.getByRole("combobox", { name: "과일" }),
+			).toBeInTheDocument();
+		});
+
+		it("Label이 있으면 listbox의 이름도 된다", async () => {
+			const { user } = renderNamed();
+			await user.click(screen.getByText("선택"));
+			expect(screen.getByRole("listbox", { name: "과일" })).toBeInTheDocument();
+		});
+
+		it("Trigger에 직접 준 aria-label이 Label보다 우선한다", async () => {
+			const { user } = renderNamed({
+				triggerProps: { "aria-label": "좋아하는 과일" },
+			});
+
+			const trigger = screen.getByRole("combobox", { name: "좋아하는 과일" });
+			expect(trigger).not.toHaveAttribute("aria-labelledby");
+
+			await user.click(trigger);
+			expect(
+				screen.getByRole("listbox", { name: "좋아하는 과일" }),
+			).toBeInTheDocument();
+		});
+
+		it("Label 없이 Trigger에 aria-label만 줘도 listbox가 이름을 물려받는다", async () => {
+			const { user } = renderNamed({
+				label: false,
+				triggerProps: { "aria-label": "과일" },
+			});
+			await user.click(screen.getByText("선택"));
+			expect(screen.getByRole("listbox", { name: "과일" })).toBeInTheDocument();
+		});
+
+		it("Options에 직접 준 aria-label이 가장 우선한다", async () => {
+			const { user } = renderNamed({
+				optionsProps: { "aria-label": "과일 목록" },
+			});
+			await user.click(screen.getByText("선택"));
+
+			const listbox = screen.getByRole("listbox", { name: "과일 목록" });
+			expect(listbox).not.toHaveAttribute("aria-labelledby");
+		});
+
+		it("Label도 aria-label도 없으면 이름 속성을 붙이지 않는다", async () => {
+			const { user } = renderNamed({ label: false });
+			const trigger = screen.getByRole("combobox");
+			expect(trigger).not.toHaveAttribute("aria-labelledby");
+
+			await user.click(trigger);
+			const listbox = screen.getByRole("listbox");
+			expect(listbox).not.toHaveAttribute("aria-labelledby");
+			expect(listbox).not.toHaveAttribute("aria-label");
+		});
+
+		it("Label을 클릭하면 Trigger로 포커스가 가고 열리지는 않는다", async () => {
+			const { user } = renderNamed();
+			await user.click(screen.getByText("과일"));
+
+			expect(screen.getByText("선택")).toHaveFocus();
+			expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
 		});
 	});
 });
