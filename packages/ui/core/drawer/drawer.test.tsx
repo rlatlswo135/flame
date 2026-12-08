@@ -74,6 +74,74 @@ describe("Drawer", () => {
 		});
 	});
 
+	describe("closeOutside", () => {
+		// happy-dom은 레이아웃이 없어 rect가 전부 0이다 — drawer가 차지하는 영역을 직접 지정한다.
+		const DRAWER_RECT = new DOMRect(100, 0, 200, 400);
+		const BACKDROP = { clientX: 10, clientY: 10 };
+		const PADDING = { clientX: 105, clientY: 5 };
+
+		const openDrawer = async (user: ReturnType<typeof userEvent.setup>) => {
+			await user.click(screen.getByText("열기"));
+			const drawer = screen.getByTestId("drawer");
+			vi.spyOn(drawer, "getBoundingClientRect").mockReturnValue(DRAWER_RECT);
+			return drawer;
+		};
+
+		it("closeOutside=true일 때 backdrop 클릭 시 닫힌다", async () => {
+			const { user } = renderDrawer({ closeOutside: true });
+			const drawer = await openDrawer(user);
+			await user.pointer({
+				keys: "[MouseLeft]",
+				target: drawer,
+				coords: BACKDROP,
+			});
+			expect(drawer.hasAttribute("open")).toBe(false);
+		});
+
+		it("closeOutside=false(기본)일 때 backdrop 클릭해도 닫히지 않는다", async () => {
+			const { user } = renderDrawer();
+			const drawer = await openDrawer(user);
+			await user.pointer({
+				keys: "[MouseLeft]",
+				target: drawer,
+				coords: BACKDROP,
+			});
+			expect(drawer.hasAttribute("open")).toBe(true);
+		});
+
+		it("drawer의 padding 영역을 클릭해도 닫히지 않는다", async () => {
+			const { user } = renderDrawer({ closeOutside: true });
+			const drawer = await openDrawer(user);
+			await user.pointer({
+				keys: "[MouseLeft]",
+				target: drawer,
+				coords: PADDING,
+			});
+			expect(drawer.hasAttribute("open")).toBe(true);
+		});
+
+		it("안에서 누른 채 backdrop으로 드래그해 떼어도 닫히지 않는다", async () => {
+			const { user } = renderDrawer({ closeOutside: true });
+			const drawer = await openDrawer(user);
+			await user.pointer([
+				{ keys: "[MouseLeft>]", target: drawer, coords: PADDING },
+				{ target: drawer, coords: BACKDROP },
+				{ keys: "[/MouseLeft]" },
+			]);
+			expect(drawer.hasAttribute("open")).toBe(true);
+		});
+	});
+
+	describe("Trigger", () => {
+		it("Trigger에 aria-haspopup=dialog가 붙는다", () => {
+			renderDrawer();
+			expect(screen.getByText("열기")).toHaveAttribute(
+				"aria-haspopup",
+				"dialog",
+			);
+		});
+	});
+
 	describe("Closer", () => {
 		it("Closer 클릭 시 Content가 닫힌다", async () => {
 			const user = userEvent.setup();

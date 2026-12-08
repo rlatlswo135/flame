@@ -2,12 +2,15 @@
 
 import {
 	type ComponentPropsWithoutRef,
+	type MouseEvent,
+	type PointerEvent,
 	type PropsWithChildren,
 	useRef,
 	useState,
 } from "react";
 import type { ElementFnChildren } from "@/core/types";
 import { useCtx } from "@/hooks/use-ctx";
+import { useOutsidePress } from "@/hooks/use-outside-press";
 import { useResolvedId } from "@/hooks/use-resolved-id";
 import { useReturnFocus } from "@/hooks/use-return-focus";
 import { cloneSingleElement } from "../utils";
@@ -91,8 +94,18 @@ export type DialogContentProps = Omit<
 	"onClose"
 >;
 
-const Content = ({ children, ...props }: DialogContentProps) => {
+const Content = ({
+	children,
+	onClick,
+	onPointerDown,
+	...props
+}: DialogContentProps) => {
 	const ctx = useCtx(DialogContext);
+
+	const outsidePress = useOutsidePress<HTMLDialogElement>({
+		enabled: ctx.closeOutside,
+		onOutsidePress: ctx.close,
+	});
 
 	const handleClose = () => {
 		if (!ctx.keepMounted) ctx.setIsOpen(false);
@@ -100,23 +113,26 @@ const Content = ({ children, ...props }: DialogContentProps) => {
 		ctx?.onClose?.();
 	};
 
-	const handleClick = () => {
-		if (!ctx.closeOutside) return;
-		ctx.close();
+	const handlePointerDown = (event: PointerEvent<HTMLDialogElement>) => {
+		onPointerDown?.(event);
+		outsidePress.onPointerDown(event);
+	};
+
+	const handleClick = (event: MouseEvent<HTMLDialogElement>) => {
+		onClick?.(event);
+		outsidePress.onClick(event);
 	};
 
 	return (
 		<dialog
 			id={ctx.contentId}
 			ref={ctx.dialog}
-			onClick={handleClick}
 			{...props}
+			onPointerDown={handlePointerDown}
+			onClick={handleClick}
 			onClose={handleClose}
 		>
-			{/** biome-ignore lint/a11y/noStaticElementInteractions: need to outside-click */}
-			<section onClick={(e) => e.stopPropagation()}>
-				{(ctx.keepMounted || ctx.isOpen) && children}
-			</section>
+			{(ctx.keepMounted || ctx.isOpen) && children}
 		</dialog>
 	);
 };

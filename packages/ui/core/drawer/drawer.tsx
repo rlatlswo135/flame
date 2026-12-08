@@ -2,6 +2,8 @@
 
 import {
 	type ComponentPropsWithoutRef,
+	type MouseEvent,
+	type PointerEvent,
 	type PropsWithChildren,
 	type SyntheticEvent,
 	useRef,
@@ -9,6 +11,7 @@ import {
 } from "react";
 import type { ElementFnChildren } from "@/core/types";
 import { useCtx } from "@/hooks/use-ctx";
+import { useOutsidePress } from "@/hooks/use-outside-press";
 import { useResolvedId } from "@/hooks/use-resolved-id";
 import { useReturnFocus } from "@/hooks/use-return-focus";
 import { cloneSingleElement, prefersReducedMotion } from "../utils";
@@ -110,7 +113,10 @@ const Trigger = ({ children }: DrawerTriggerProps) => {
 
 	if (typeof children === "function") return children({ open });
 
-	return cloneSingleElement(children, { onClick: open });
+	return cloneSingleElement(children, {
+		onClick: open,
+		"aria-haspopup": "dialog",
+	});
 };
 
 export type DrawerCloserProps = ElementFnChildren<{ close: () => void }>;
@@ -125,11 +131,22 @@ const Closer = ({ children }: DrawerCloserProps) => {
 
 export type DrawerContentProps = Omit<
 	ComponentPropsWithoutRef<"dialog">,
-	"onClose" | "onClick"
+	"onClose"
 >;
 
-const Content = ({ children, style, ...props }: DrawerContentProps) => {
+const Content = ({
+	children,
+	style,
+	onClick,
+	onPointerDown,
+	...props
+}: DrawerContentProps) => {
 	const ctx = useCtx(DrawerContext);
+
+	const outsidePress = useOutsidePress<HTMLDialogElement>({
+		enabled: ctx.closeOutside,
+		onOutsidePress: ctx.close,
+	});
 
 	const handleClose = () => {
 		if (!ctx.keepMounted) ctx.setIsOpen(false);
@@ -137,9 +154,14 @@ const Content = ({ children, style, ...props }: DrawerContentProps) => {
 		ctx.onClose?.();
 	};
 
-	const handleClick = () => {
-		if (!ctx.closeOutside) return;
-		ctx.close();
+	const handlePointerDown = (event: PointerEvent<HTMLDialogElement>) => {
+		onPointerDown?.(event);
+		outsidePress.onPointerDown(event);
+	};
+
+	const handleClick = (event: MouseEvent<HTMLDialogElement>) => {
+		onClick?.(event);
+		outsidePress.onClick(event);
 	};
 
 	// ESC는 native dialog를 즉시 닫아 exit 애니를 건너뛴다 — 가로채 ctx.close()로 위임한다.
@@ -161,7 +183,6 @@ const Content = ({ children, style, ...props }: DrawerContentProps) => {
 		<dialog
 			id={ctx.contentId}
 			ref={ctx.dialog}
-			onClick={handleClick}
 			data-placement={ctx.placement}
 			style={{
 				maxHeight: "100%",
@@ -170,13 +191,12 @@ const Content = ({ children, style, ...props }: DrawerContentProps) => {
 				...style,
 			}}
 			{...props}
+			onPointerDown={handlePointerDown}
+			onClick={handleClick}
 			onCancel={handleCancel}
 			onClose={handleClose}
 		>
-			{/** biome-ignore lint/a11y/noStaticElementInteractions: need to outside-click */}
-			<section onClick={(e) => e.stopPropagation()}>
-				{(ctx.keepMounted || ctx.isOpen) && children}
-			</section>
+			{(ctx.keepMounted || ctx.isOpen) && children}
 		</dialog>
 	);
 };
