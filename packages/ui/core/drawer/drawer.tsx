@@ -10,6 +10,7 @@ import {
 import type { ElementFnChildren } from "@/core/types";
 import { useCtx } from "@/hooks/use-ctx";
 import { useResolvedId } from "@/hooks/use-resolved-id";
+import { useReturnFocus } from "@/hooks/use-return-focus";
 import { cloneSingleElement, prefersReducedMotion } from "../utils";
 import { DrawerContext } from "./context";
 
@@ -45,6 +46,7 @@ const DrawerRoot = ({
 	const dialog = useRef<HTMLDialogElement>(null);
 
 	const [isOpen, setIsOpen] = useState(false);
+	const returnFocus = useReturnFocus();
 
 	const resolvedAnimation =
 		animation === false ? null : (animation ?? getDefaultAnimation(placement));
@@ -62,6 +64,7 @@ const DrawerRoot = ({
 	};
 
 	const open = () => {
+		returnFocus.capture();
 		if (!keepMounted) setIsOpen(true);
 
 		dialog.current?.showModal();
@@ -92,6 +95,7 @@ const DrawerRoot = ({
 				closeOutside,
 				keepMounted,
 				contentId,
+				restoreFocus: returnFocus.restore,
 			}}
 		>
 			{children}
@@ -129,6 +133,7 @@ const Content = ({ children, style, ...props }: DrawerContentProps) => {
 
 	const handleClose = () => {
 		if (!ctx.keepMounted) ctx.setIsOpen(false);
+		ctx.restoreFocus();
 		ctx.onClose?.();
 	};
 

@@ -12,6 +12,7 @@ type DrawerContextValue = {
 	contentId: string;
 	open: () => void;
 	close: () => void;
+	restoreFocus: () => void;
 	placement: "top" | "right" | "bottom" | "left";
 	closeOutside?: boolean;
 	keepMounted?: boolean;
