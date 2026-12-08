@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { Dialog } from "./dialog";
 
 const renderDialog = (props?: Parameters<typeof Dialog>[0]) => {
@@ -156,6 +157,103 @@ describe("Dialog", () => {
 		it("keepMounted=true일 때 닫혀도 children이 렌더링된다", () => {
 			renderDialog({ keepMounted: true });
 			expect(screen.getByText("다이얼로그 내용")).toBeInTheDocument();
+		});
+	});
+
+	describe("접근 가능한 이름", () => {
+		const renderNamed = (
+			content?: Parameters<typeof Dialog.Content>[0],
+			titleId?: string,
+		) => {
+			const user = userEvent.setup();
+			render(
+				<Dialog>
+					<Dialog.Trigger>
+						<button type="button">열기</button>
+					</Dialog.Trigger>
+					<Dialog.Content data-testid="dialog" {...content}>
+						<Dialog.Title id={titleId}>결제 확인</Dialog.Title>
+						<Dialog.Description>결제를 진행할까요?</Dialog.Description>
+					</Dialog.Content>
+				</Dialog>,
+			);
+			return { user };
+		};
+
+		it("Title이 있으면 그 이름의 dialog로 조회된다", async () => {
+			const { user } = renderNamed();
+			await user.click(screen.getByText("열기"));
+			const dialog = screen.getByRole("dialog", { name: "결제 확인" });
+			expect(dialog.getAttribute("aria-labelledby")).toBe(
+				screen.getByText("결제 확인").id,
+			);
+		});
+
+		it("Description이 있으면 aria-describedby가 그 id를 가리킨다", async () => {
+			const { user } = renderNamed();
+			await user.click(screen.getByText("열기"));
+			const description = screen.getByText("결제를 진행할까요?");
+			expect(description.tagName).toBe("P");
+			expect(
+				screen.getByTestId("dialog").getAttribute("aria-describedby"),
+			).toBe(description.id);
+		});
+
+		it("Title에 준 id를 그대로 쓴다", async () => {
+			const { user } = renderNamed(undefined, "my-title");
+			await user.click(screen.getByText("열기"));
+			expect(screen.getByText("결제 확인").id).toBe("my-title");
+			expect(screen.getByTestId("dialog").getAttribute("aria-labelledby")).toBe(
+				"my-title",
+			);
+		});
+
+		it("Content에 직접 준 aria-label이 있으면 aria-labelledby를 붙이지 않는다", async () => {
+			const { user } = renderNamed({ "aria-label": "직접 지정" });
+			await user.click(screen.getByText("열기"));
+			const dialog = screen.getByTestId("dialog");
+			expect(dialog.getAttribute("aria-label")).toBe("직접 지정");
+			expect(dialog.hasAttribute("aria-labelledby")).toBe(false);
+		});
+
+		it("Content에 직접 준 aria-labelledby·aria-describedby를 유지한다", async () => {
+			const { user } = renderNamed({
+				"aria-labelledby": "outer-title",
+				"aria-describedby": "outer-desc",
+			});
+			await user.click(screen.getByText("열기"));
+			const dialog = screen.getByTestId("dialog");
+			expect(dialog.getAttribute("aria-labelledby")).toBe("outer-title");
+			expect(dialog.getAttribute("aria-describedby")).toBe("outer-desc");
+		});
+
+		it("열린 동안 Title이 사라지면 aria-labelledby도 없어진다", async () => {
+			const user = userEvent.setup();
+			const Conditional = () => {
+				const [showTitle, setShowTitle] = useState(true);
+				return (
+					<Dialog>
+						<Dialog.Trigger>
+							<button type="button">열기</button>
+						</Dialog.Trigger>
+						<Dialog.Content data-testid="dialog">
+							{showTitle && <Dialog.Title>결제 확인</Dialog.Title>}
+							<button type="button" onClick={() => setShowTitle(false)}>
+								제목 숨기기
+							</button>
+						</Dialog.Content>
+					</Dialog>
+				);
+			};
+			render(<Conditional />);
+			await user.click(screen.getByText("열기"));
+			expect(screen.getByTestId("dialog").hasAttribute("aria-labelledby")).toBe(
+				true,
+			);
+			await user.click(screen.getByText("제목 숨기기"));
+			expect(screen.getByTestId("dialog").hasAttribute("aria-labelledby")).toBe(
+				false,
+			);
 		});
 	});
 

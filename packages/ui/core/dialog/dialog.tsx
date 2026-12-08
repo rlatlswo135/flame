@@ -5,6 +5,7 @@ import {
 	type MouseEvent,
 	type PointerEvent,
 	type PropsWithChildren,
+	useLayoutEffect,
 	useRef,
 	useState,
 } from "react";
@@ -36,6 +37,8 @@ const DialogRoot = ({
 	const dialog = useRef<HTMLDialogElement>(null);
 
 	const [isOpen, setIsOpen] = useState(false);
+	const [titleId, setTitleId] = useState<string | null>(null);
+	const [descriptionId, setDescriptionId] = useState<string | null>(null);
 	const returnFocus = useReturnFocus();
 
 	const open = () => {
@@ -57,6 +60,10 @@ const DialogRoot = ({
 		isOpen,
 		onClose,
 		setIsOpen,
+		titleId,
+		setTitleId,
+		descriptionId,
+		setDescriptionId,
 		closeOutside,
 		keepMounted,
 		contentId,
@@ -123,10 +130,18 @@ const Content = ({
 		outsidePress.onClick(event);
 	};
 
+	// 소비자가 Content에 직접 준 이름·설명이 있으면 그것을 우선한다. (뒤에 펼치는 props가 덮어쓴다.)
+	const hasOwnName =
+		props["aria-label"] != null || props["aria-labelledby"] != null;
+	const labelledBy = hasOwnName ? undefined : (ctx.titleId ?? undefined);
+	const describedBy = ctx.descriptionId ?? undefined;
+
 	return (
 		<dialog
 			id={ctx.contentId}
 			ref={ctx.dialog}
+			aria-labelledby={labelledBy}
+			aria-describedby={describedBy}
 			{...props}
 			onPointerDown={handlePointerDown}
 			onClick={handleClick}
@@ -137,8 +152,38 @@ const Content = ({
 	);
 };
 
+export type DialogTitleProps = ComponentPropsWithoutRef<"h2">;
+
+const Title = ({ id: idProp, ...props }: DialogTitleProps) => {
+	const id = useResolvedId(idProp);
+	const { setTitleId } = useCtx(DialogContext);
+
+	useLayoutEffect(() => {
+		setTitleId(id);
+		return () => setTitleId(null);
+	}, [id, setTitleId]);
+
+	return <h2 {...props} id={id} />;
+};
+
+export type DialogDescriptionProps = ComponentPropsWithoutRef<"p">;
+
+const Description = ({ id: idProp, ...props }: DialogDescriptionProps) => {
+	const id = useResolvedId(idProp);
+	const { setDescriptionId } = useCtx(DialogContext);
+
+	useLayoutEffect(() => {
+		setDescriptionId(id);
+		return () => setDescriptionId(null);
+	}, [id, setDescriptionId]);
+
+	return <p {...props} id={id} />;
+};
+
 export const Dialog = Object.assign(DialogRoot, {
 	Trigger,
 	Content,
 	Closer,
+	Title,
+	Description,
 });
