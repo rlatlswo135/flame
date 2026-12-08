@@ -95,6 +95,76 @@ describe("Toast", () => {
 		});
 	});
 
+	describe("toast.dismiss", () => {
+		it("toast()가 반환한 id로 닫으면 그 토스트만 사라진다", () => {
+			renderToaster();
+			let idA = 0;
+			act(() => {
+				idA = toast(<div>A</div>);
+				toast(<div>B</div>);
+			});
+
+			act(() => {
+				toast.dismiss(idA);
+			});
+
+			expect(screen.queryByText("A")).not.toBeInTheDocument();
+			expect(screen.getByText("B")).toBeInTheDocument();
+		});
+
+		it("인자 없이 부르면 모든 토스트가 사라진다", () => {
+			renderToaster();
+			act(() => {
+				toast(<div>A</div>);
+				toast(<div>B</div>);
+			});
+
+			act(() => {
+				toast.dismiss();
+			});
+
+			expect(screen.queryByText("A")).not.toBeInTheDocument();
+			expect(screen.queryByText("B")).not.toBeInTheDocument();
+		});
+
+		it("토스트가 없을 때 인자 없이 불러도 오류가 나지 않는다", () => {
+			renderToaster();
+			expect(() => act(() => toast.dismiss())).not.toThrow();
+		});
+
+		it("타이머로 이미 사라진 id로 불러도 오류가 없고 다른 토스트는 남는다", () => {
+			renderToaster();
+			let idA = 0;
+			act(() => {
+				idA = toast(<div>A</div>, { timeout: 1000 });
+				toast(<div>B</div>, { timeout: 5000 });
+			});
+			act(() => {
+				vi.advanceTimersByTime(1000);
+			});
+			expect(screen.queryByText("A")).not.toBeInTheDocument();
+
+			expect(() => act(() => toast.dismiss(idA))).not.toThrow();
+			expect(screen.getByText("B")).toBeInTheDocument();
+		});
+
+		it("닫은 토스트의 타이머가 다른 토스트를 건드리지 않는다", () => {
+			renderToaster();
+			let idA = 0;
+			act(() => {
+				idA = toast(<div>A</div>, { timeout: 1000 });
+			});
+			act(() => {
+				toast.dismiss(idA);
+				toast(<div>B</div>, { timeout: 5000 });
+			});
+			act(() => {
+				vi.advanceTimersByTime(1000);
+			});
+			expect(screen.getByText("B")).toBeInTheDocument();
+		});
+	});
+
 	describe("에러 처리", () => {
 		it("Toast 없이 Title을 렌더링하면 에러가 발생한다", () => {
 			expect(() => render(<Toast.Title>제목</Toast.Title>)).toThrow();

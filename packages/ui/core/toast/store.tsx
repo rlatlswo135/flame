@@ -39,9 +39,11 @@ export const toastStore = {
 		toasts = [toast, ...toasts];
 	},
 	markExiting: (id: number) => {
-		toasts = toasts.map((t) =>
-			t.id === id ? { ...t, status: "exiting" as const } : t,
-		);
+		toasts = toasts.map((t) => {
+			if (t.id !== id || t.status !== "active") return t;
+			clearTimeout(t.timeoutId);
+			return { ...t, status: "exiting" as const };
+		});
 	},
 	remove: (id: number) => {
 		const filteredToast: Toast[] = [];
@@ -64,7 +66,7 @@ export const toastStore = {
 	getSnapshot: () => toasts,
 };
 
-export const toast = (content: ReactNode, options?: ToastOptions) => {
+const show = (content: ReactNode, options?: ToastOptions): number => {
 	const id = ++_id;
 
 	const timeoutId = setTimeout(() => {
@@ -74,6 +76,19 @@ export const toast = (content: ReactNode, options?: ToastOptions) => {
 
 	toastStore.unshift({ id, content, timeoutId, status: "active" });
 	toastStore.signal();
+
+	return id;
 };
+
+const dismiss = (id?: number) => {
+	const targetIds = id === undefined ? toasts.map((t) => t.id) : [id];
+
+	for (const targetId of targetIds) {
+		toastStore.markExiting(targetId);
+	}
+	toastStore.signal();
+};
+
+export const toast = Object.assign(show, { dismiss });
 
 export type { ToastAnimation };

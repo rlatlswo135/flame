@@ -1,0 +1,14 @@
+{
+  "roles": [
+    "planner",
+    "executor",
+    "qa",
+    "refactor"
+  ],
+  "agents": {
+    "planner": "claude",
+    "executor": "claude",
+    "qa": "pi",
+    "refactor": "pi"
+  }
+}

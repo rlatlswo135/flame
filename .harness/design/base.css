@@ -1,0 +1,130 @@
+/*
+ * 디자인 뼈대 — preview.html의 <style> 맨 위에 그대로 붙여 넣어 쓴다.
+ * 이 파일은 프로젝트 소유다. 제품 방향을 고른 뒤 값을 그 방향에 맞게 고치고, 하네스 갱신은 덮어쓰지 않는다.
+ *
+ * 규칙
+ * - 색과 글꼴은 아래 역할 변수로만 쓴다. 화면 CSS에 색 값(#hex, rgb)이나 글꼴 이름을 직접 쓰지 않는다.
+ * - 간격·글자 크기·모서리는 아래 단계에서만 고른다. 단계 밖의 값(13px, 18px 여백 등)을 만들지 않는다.
+ * - 테마가 바꾸는 것은 [data-theme] 블록의 색·글꼴뿐이다. 간격·크기·모서리는 테마와 무관하다.
+ * - 프로젝트에 테마 변수가 이미 있으면 그 이름과 값을 여기에 옮겨 적고 같은 역할로 쓴다.
+ */
+
+:root {
+  /* 간격: 4의 배수 단계 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  /* 글자 크기 / 줄 높이: 한 화면에 3~4단계만 쓴다 */
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 15px;   /* 본문 */
+  --text-lg: 18px;   /* 영역 제목 */
+  --text-xl: 24px;   /* 페이지 제목 */
+  --text-2xl: 32px;  /* 핵심 숫자·히어로 */
+  --leading-tight: 1.25;
+  --leading-normal: 1.55;
+  --weight-normal: 400;
+  --weight-medium: 500;
+  --weight-bold: 650;
+
+  /* 모서리·경계·그림자 */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --border-width: 1px;
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.06);
+  --shadow-2: 0 4px 16px rgb(0 0 0 / 0.10);
+
+  /* 글꼴 (테마가 바꿀 수 있다) */
+  --font-body: system-ui, -apple-system, "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --font-heading: var(--font-body);
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* 역할 색 (테마가 바꾼다) — 밝은 기본 */
+  --color-bg: #f7f7f8;            /* 페이지 바탕 */
+  --color-surface: #ffffff;       /* 패널·표·입력 바탕 */
+  --color-surface-2: #f0f1f3;     /* 눌린 영역·줄무늬·hover */
+  --color-border: #dfe1e5;
+  --color-text: #17191c;
+  --color-text-2: #5b616b;        /* 보조 글자 */
+  --color-text-3: #8a909a;        /* 자리 표시·비활성 */
+  --color-accent: #2f6fed;        /* 화면당 주요 행동 하나에만 */
+  --color-accent-text: #ffffff;   /* 강조색 위의 글자 */
+  --color-accent-soft: #e8f0fe;   /* 선택된 줄·배지 바탕 */
+  --color-success: #1a7f4b;
+  --color-warning: #a15c00;
+  --color-danger: #c62828;
+  --color-focus: #2f6fed;
+}
+
+/* 확인용 테마 2: 어두움 */
+[data-theme="dark"] {
+  --color-bg: #111316;
+  --color-surface: #1a1d21;
+  --color-surface-2: #23272d;
+  --color-border: #30353c;
+  --color-text: #eceef1;
+  --color-text-2: #a4abb6;
+  --color-text-3: #737a85;
+  --color-accent: #6ea0ff;
+  --color-accent-text: #0b1220;
+  --color-accent-soft: #1c2b47;
+  --color-success: #4cc38a;
+  --color-warning: #e2a03f;
+  --color-danger: #ff7b72;
+  --color-focus: #6ea0ff;
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-2: 0 4px 16px rgb(0 0 0 / 0.5);
+}
+
+/* 확인용 테마 3: 강조색이 튀고 글꼴 폭이 넓은 경우 — 여기서도 읽히면 유저 테마에서도 버틴다 */
+[data-theme="loud"] {
+  --color-bg: #fff8f1;
+  --color-surface: #ffffff;
+  --color-surface-2: #ffeedd;
+  --color-border: #f0d2b4;
+  --color-text: #2a1a0e;
+  --color-text-2: #7a5a3f;
+  --color-text-3: #a88a70;
+  --color-accent: #e8430a;
+  --color-accent-text: #ffffff;
+  --color-accent-soft: #ffe1d3;
+  --color-focus: #e8430a;
+  --font-body: Verdana, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --font-heading: Georgia, "Apple SD Gothic Neo", serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: var(--weight-normal) var(--text-md) / var(--leading-normal) var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3 { margin: 0; font-family: var(--font-heading); line-height: var(--leading-tight); font-weight: var(--weight-bold); }
+h1 { font-size: var(--text-xl); }
+h2 { font-size: var(--text-lg); }
+h3 { font-size: var(--text-md); }
+p { margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.tabular { font-variant-numeric: tabular-nums; }
+
+/*
+ * 시안 확인용 테마 전환 — preview.html에 그대로 둔다(제품 화면의 일부가 아니다).
+ *   <div class="preview-themes">
+ *     <button onclick="document.documentElement.dataset.theme=''">밝음</button>
+ *     <button onclick="document.documentElement.dataset.theme='dark'">어두움</button>
+ *     <button onclick="document.documentElement.dataset.theme='loud'">강조·넓은 글꼴</button>
+ *   </div>
+ */
+.preview-themes { position: fixed; right: var(--space-3); bottom: var(--space-3); display: flex; gap: var(--space-1); padding: var(--space-1); background: var(--color-surface); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-md); box-shadow: var(--shadow-2); font-size: var(--text-xs); z-index: 9999; }
+.preview-themes button { padding: var(--space-1) var(--space-2); background: none; border: 0; border-radius: var(--radius-sm); cursor: pointer; color: var(--color-text-2); }
+.preview-themes button:hover { background: var(--color-surface-2); color: var(--color-text); }
