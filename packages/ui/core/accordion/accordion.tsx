@@ -63,20 +63,34 @@ const Item = ({
 	return <AccordionItemContext value={value}>{children}</AccordionItemContext>;
 };
 
-export type AccordionTriggerProps = ElementFnChildren<{ toggle: () => void }>;
+type AccordionTriggerElementProps = {
+	onClick: () => void;
+	"aria-expanded": boolean;
+	"aria-controls": string;
+};
+
+export type AccordionTriggerProps = ElementFnChildren<{
+	toggle: () => void;
+	isExpanded: boolean;
+	/** 실제 버튼 엘리먼트에 스프레드하면 클릭과 aria 배선이 한 번에 끝난다. */
+	triggerProps: AccordionTriggerElementProps;
+}>;
 
 const Trigger = ({ children }: AccordionTriggerProps) => {
 	const { toggle, isExpanded, contentId } = useCtx(AccordionItemContext);
 
-	// NOTE: 렌더 함수 분기는 toggle만 전달 — isExpanded/aria-expanded/aria-controls는 넘기지 않는다.
-	// 커스텀 렌더 시 펼침 상태·aria 배선은 소비자가 직접 처리해야 한다.
-	if (typeof children === "function") return children({ toggle });
-
-	return cloneSingleElement(children, {
+	const triggerProps: AccordionTriggerElementProps = {
 		onClick: toggle,
 		"aria-expanded": isExpanded,
 		"aria-controls": contentId,
-	});
+	};
+
+	// 렌더 함수 분기는 어느 엘리먼트가 버튼인지 알 수 없어 직접 주입하지 못한다.
+	// 소비자가 버튼에 triggerProps를 스프레드해야 한다.
+	if (typeof children === "function")
+		return children({ toggle, isExpanded, triggerProps });
+
+	return cloneSingleElement(children, triggerProps);
 };
 
 export type AccordionContentProps = ComponentPropsWithRef<"div">;
@@ -96,7 +110,8 @@ const Content = ({ children, ...props }: AccordionContentProps) => {
 			{...props}
 			id={contentId}
 			data-expanded={isExpanded}
-			aria-hidden={!isExpanded}
+			// 접힌 패널은 DOM에 남아 있다(애니메이션·내부 상태 보존). inert로 Tab 순서·스크린리더·클릭에서 뺀다.
+			inert={!isExpanded}
 			style={sectionStyle}
 		>
 			<div style={{ overflow: "hidden", minHeight: 0 }}>{children}</div>

@@ -184,4 +184,120 @@ describe("Accordion", () => {
 			).toThrow();
 		});
 	});
+
+	describe("접힌 패널 접근 차단", () => {
+		it("접힌 Content는 inert다", () => {
+			renderAccordion();
+			expect(screen.getByTestId("content-1")).toHaveAttribute("inert");
+			expect(screen.getByTestId("content-2")).toHaveAttribute("inert");
+		});
+
+		it("펼치면 inert가 사라지고 다시 접으면 돌아온다", async () => {
+			const { user } = renderAccordion();
+
+			await user.click(screen.getByText("항목 1"));
+			expect(screen.getByTestId("content-1")).not.toHaveAttribute("inert");
+			expect(screen.getByTestId("content-2")).toHaveAttribute("inert");
+
+			await user.click(screen.getByText("항목 1"));
+			expect(screen.getByTestId("content-1")).toHaveAttribute("inert");
+		});
+
+		it("initialOpen인 Content는 처음부터 inert가 아니다", () => {
+			render(
+				<Accordion>
+					<Accordion.Item initialOpen>
+						<Accordion.Trigger>
+							<button type="button">항목</button>
+						</Accordion.Trigger>
+						<Accordion.Content data-testid="content">내용</Accordion.Content>
+					</Accordion.Item>
+				</Accordion>,
+			);
+			expect(screen.getByTestId("content")).not.toHaveAttribute("inert");
+		});
+
+		it("aria-hidden은 쓰지 않는다 (inert가 대신한다)", async () => {
+			const { user } = renderAccordion();
+			expect(screen.getByTestId("content-1")).not.toHaveAttribute(
+				"aria-hidden",
+			);
+
+			await user.click(screen.getByText("항목 1"));
+			expect(screen.getByTestId("content-1")).not.toHaveAttribute(
+				"aria-hidden",
+			);
+		});
+	});
+
+	describe("Trigger 렌더 함수", () => {
+		const renderFnTrigger = () => {
+			const user = userEvent.setup();
+
+			render(
+				<Accordion>
+					<Accordion.Item>
+						<Accordion.Trigger>
+							{({ triggerProps, isExpanded }) => (
+								<div>
+									<span>항목</span>
+									<button type="button" {...triggerProps}>
+										{isExpanded ? "접기" : "펼치기"}
+									</button>
+								</div>
+							)}
+						</Accordion.Trigger>
+						<Accordion.Content data-testid="content">내용</Accordion.Content>
+					</Accordion.Item>
+				</Accordion>,
+			);
+
+			return { user };
+		};
+
+		it("triggerProps를 스프레드하면 aria-expanded와 aria-controls가 배선된다", () => {
+			renderFnTrigger();
+			const button = screen.getByRole("button", { name: "펼치기" });
+
+			expect(button).toHaveAttribute("aria-expanded", "false");
+			expect(button).toHaveAttribute(
+				"aria-controls",
+				screen.getByTestId("content").id,
+			);
+		});
+
+		it("triggerProps의 onClick으로 토글되고 isExpanded가 갱신된다", async () => {
+			const { user } = renderFnTrigger();
+			await user.click(screen.getByRole("button", { name: "펼치기" }));
+
+			const button = screen.getByRole("button", { name: "접기" });
+			expect(button).toHaveAttribute("aria-expanded", "true");
+			expect(screen.getByTestId("content")).not.toHaveAttribute("inert");
+		});
+
+		it("toggle만 꺼내 쓰는 기존 형태도 그대로 동작한다", async () => {
+			const user = userEvent.setup();
+
+			render(
+				<Accordion>
+					<Accordion.Item>
+						<Accordion.Trigger>
+							{({ toggle }) => (
+								<button type="button" onClick={toggle}>
+									항목
+								</button>
+							)}
+						</Accordion.Trigger>
+						<Accordion.Content data-testid="content">내용</Accordion.Content>
+					</Accordion.Item>
+				</Accordion>,
+			);
+
+			await user.click(screen.getByText("항목"));
+			expect(screen.getByTestId("content")).toHaveAttribute(
+				"data-expanded",
+				"true",
+			);
+		});
+	});
 });
