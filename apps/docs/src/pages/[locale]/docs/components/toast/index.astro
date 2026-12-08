@@ -25,6 +25,9 @@ function App() {
             <Toast>
               <Toast.Title>Saved</Toast.Title>
               <Toast.Description>Changes saved.</Toast.Description>
+              <Toast.Closer>
+                <button type="button">Close</button>
+              </Toast.Closer>
             </Toast>,
           )
         }
@@ -84,6 +87,17 @@ const toastFnProps = [
     defaultValue: '3000',
     description: t.props.fnTimeout,
   },
+  { name: 'returns', type: 'number', description: t.props.fnReturns },
+];
+const dismissFnProps = [
+  { name: 'id', type: 'number', description: t.props.dismissId },
+];
+const closerProps = [
+  {
+    name: 'children',
+    type: 'ReactElement | ((props: { close: () => void }) => ReactNode)',
+    description: t.props.closerChildren,
+  },
 ];
 ---
 
@@ -103,7 +117,9 @@ const toastFnProps = [
       <PropsTable title="Toast" props={toastProps} />
       <PropsTable title="Toast.Title" props={titleProps} />
       <PropsTable title="Toast.Description" props={descriptionProps} />
+      <PropsTable title="Toast.Closer" props={closerProps} />
       <PropsTable title="toast(content, options?)" props={toastFnProps} />
+      <PropsTable title="toast.dismiss(id?)" props={dismissFnProps} />
     </section>
   </div>
 </DocsLayout>

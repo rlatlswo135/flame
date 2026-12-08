@@ -37,6 +37,14 @@ function ToastDemo({ t }: { t: Record<string, string> }) {
 							<Toast.Description className="text-sm text-flame-text-secondary mt-1">
 								{t.infoDescription}
 							</Toast.Description>
+							<Toast.Closer>
+								<button
+									type="button"
+									className="mt-2 px-3 py-1 rounded-md text-xs font-medium bg-flame-bg-tertiary text-flame-text-secondary hover:text-flame-text transition-colors"
+								>
+									{t.close}
+								</button>
+							</Toast.Closer>
 						</Toast>,
 						{ timeout: 5000 },
 					)
