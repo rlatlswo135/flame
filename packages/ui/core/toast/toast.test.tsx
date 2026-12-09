@@ -241,6 +241,48 @@ describe("Toast", () => {
 
 			expect(exitCountOf("A")).toBe(1);
 		});
+
+		it("포커스로 멈춤을 만든 토스트를 Enter로 닫으면 닫힘 애니메이션이 끝나기 전에 다른 토스트의 남은 시간이 흐른다 (조건 8)", async () => {
+			const user = userEvent.setup();
+			render(
+				<>
+					<button type="button">밖</button>
+					<Toaster />
+				</>,
+			);
+			act(() => {
+				toast(
+					<div>
+						<span>A</span>
+						<Toast.Closer>
+							<button type="button">닫기</button>
+						</Toast.Closer>
+					</div>,
+					{ timeout: 3000 },
+				);
+			});
+			act(() => {
+				toast(<div>B</div>, { timeout: 3000 });
+			});
+			act(() => {
+				vi.advanceTimersByTime(1000);
+			});
+
+			act(() => {
+				screen.getByRole("button", { name: "닫기" }).focus();
+			});
+			act(() => {
+				vi.advanceTimersByTime(10000);
+			});
+			expect(exitCountOf("B")).toBe(0);
+
+			await user.keyboard("{Enter}");
+			expect(exitCountOf("A닫기")).toBe(1);
+			act(() => {
+				vi.advanceTimersByTime(2100);
+			});
+			expect(exitCountOf("B")).toBe(1);
+		});
 	});
 
 	describe("Toast.Closer", () => {
@@ -475,6 +517,74 @@ describe("Toast", () => {
 			});
 			advance(3100);
 			expect(screen.queryByText("본문")).not.toBeInTheDocument();
+		});
+
+		const closerToast = (label: string) => (
+			<div>
+				<span>{label}</span>
+				<Toast.Closer>
+					<button type="button">{`${label} 닫기`}</button>
+				</Toast.Closer>
+			</div>
+		);
+
+		it("키보드 포커스가 토스트 안에 있으면 전부 멈추고, 밖으로 나가면 남은 시간 뒤 사라진다 (조건 4)", async () => {
+			const { user } = renderWithOutside();
+			act(() => {
+				toast(closerToast("A"), { timeout: 3000 });
+				toast(<div>B</div>, { timeout: 3000 });
+			});
+
+			// user-event 동작 중에도 실제 시간이 흐르므로(shouldAdvanceTime) 포커스를 먼저 넣고 시간을 민다.
+			await user.tab();
+			await user.tab();
+			expect(screen.getByRole("button", { name: "A 닫기" })).toHaveFocus();
+			advance(10000);
+			expect(screen.getByText("A")).toBeInTheDocument();
+			expect(screen.getByText("B")).toBeInTheDocument();
+
+			await user.tab({ shift: true });
+			expect(screen.getByRole("button", { name: "밖" })).toHaveFocus();
+			advance(2500);
+			expect(screen.getByText("A")).toBeInTheDocument();
+			expect(screen.getByText("B")).toBeInTheDocument();
+			advance(600);
+			expect(screen.queryByText("A")).not.toBeInTheDocument();
+			expect(screen.queryByText("B")).not.toBeInTheDocument();
+		});
+
+		it("hover가 끝나도 포커스가 토스트 안에 남아 있으면 계속 멈춘다 (조건 5)", async () => {
+			const { user, outside } = renderWithOutside();
+			act(() => {
+				toast(closerToast("A"), { timeout: 3000 });
+			});
+
+			await user.hover(screen.getByText("A"));
+			act(() => {
+				screen.getByRole("button", { name: "A 닫기" }).focus();
+			});
+			await user.hover(outside);
+			advance(10000);
+
+			expect(screen.getByText("A")).toBeInTheDocument();
+		});
+
+		it("hover·포커스로 멈춤을 만든 토스트를 닫기 버튼 클릭으로 닫으면 다른 토스트는 남은 시간 뒤 사라진다 (조건 7)", async () => {
+			const { user, outside } = renderWithOutside();
+			act(() => {
+				toast(closerToast("A"), { timeout: 3000 });
+			});
+			act(() => {
+				toast(<div>B</div>, { timeout: 3000 });
+			});
+			advance(1000);
+
+			await user.click(screen.getByRole("button", { name: "A 닫기" }));
+			expect(screen.queryByText("A")).not.toBeInTheDocument();
+			await user.hover(outside);
+			advance(2100);
+
+			expect(screen.queryByText("B")).not.toBeInTheDocument();
 		});
 
 		it("멈춘 채 Toaster가 언마운트되면 멈춤이 풀린다 (조건 11)", async () => {

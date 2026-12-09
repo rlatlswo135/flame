@@ -2,6 +2,7 @@
 
 import {
 	type ComponentPropsWithRef,
+	type FocusEvent,
 	type PointerEvent,
 	type ReactNode,
 	useEffect,
@@ -123,9 +124,10 @@ type ToastItemProps = {
 
 const ToastItem = ({ id, status, onRefMount, children }: ToastItemProps) => {
 	const [closerCount, setCloserCount] = useState(0);
-	const [isHovered, setIsHovered] = useState(false);
+	const pauseReasons = useRef({ hover: false, focus: false });
+	const [hasPauseReason, setHasPauseReason] = useState(false);
 	const hasCloser = closerCount > 0;
-	const pausesDismiss = isHovered && status === "active";
+	const pausesDismiss = hasPauseReason && status === "active";
 
 	useEffect(() => {
 		if (!pausesDismiss) return;
@@ -142,13 +144,28 @@ const ToastItem = ({ id, status, onRefMount, children }: ToastItemProps) => {
 		dismiss();
 	};
 
+	const updatePauseReason = (reason: "hover" | "focus", active: boolean) => {
+		const reasons = pauseReasons.current;
+		reasons[reason] = active;
+		setHasPauseReason(reasons.hover || reasons.focus);
+	};
+
 	// 터치 뒤에는 브라우저가 hover를 남겨 두므로 마우스 포인터만 hover로 친다.
 	const handlePointerEnter = (e: PointerEvent) => {
-		if (e.pointerType === "mouse") setIsHovered(true);
+		if (e.pointerType === "mouse") updatePauseReason("hover", true);
 	};
 
 	const handlePointerLeave = (e: PointerEvent) => {
-		if (e.pointerType === "mouse") setIsHovered(false);
+		if (e.pointerType === "mouse") updatePauseReason("hover", false);
+	};
+
+	const handleFocus = () => {
+		updatePauseReason("focus", true);
+	};
+
+	const handleBlur = (e: FocusEvent<HTMLDivElement>) => {
+		const focusStaysInside = e.currentTarget.contains(e.relatedTarget);
+		if (!focusStaysInside) updatePauseReason("focus", false);
 	};
 
 	return (
@@ -160,6 +177,8 @@ const ToastItem = ({ id, status, onRefMount, children }: ToastItemProps) => {
 				onClick={handleClick}
 				onPointerEnter={handlePointerEnter}
 				onPointerLeave={handlePointerLeave}
+				onFocus={handleFocus}
+				onBlur={handleBlur}
 			>
 				{children}
 			</div>

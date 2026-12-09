@@ -4,7 +4,7 @@
 
 - [S001 — Dialog/Drawer Title·Description으로 접근 가능한 이름 연결](S001/result.md) · 의존: 없음 · 완료
 - [S003 — Toast를 코드와 닫기 버튼으로 닫기 (`toast.dismiss`, `Toast.Closer`)](S003/result.md) · 의존: 없음 · 완료
-- S004 — Toast 자동 닫힘 타이머를 hover·포커스 중 일시정지 · 의존: S003 · 예정
+- [S004 — Toast 자동 닫힘 타이머를 hover·포커스 중 일시정지](S004/story.md) · 의존: S003 · 진행 중
 - S005 — Toast live region 방식 정리(토스트별 role 삽입 vs 미리 마운트된 region) · 의존: S003 · 예정
 - S006 — reduced-motion 일관성(Toast·Accordion·floating transition) · 의존: S005 · 예정
 - S007 — Popover `modal` 옵션(포커스 이동·가두기) · 의존: 없음 · 예정

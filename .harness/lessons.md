@@ -1,0 +1,1 @@
+- `pnpm @storybook exec tsc -b`는 스토리 옆에 `.js`/`.js.map`/tsbuildinfo를 내보낸다: 실행 뒤 산출물을 지우고 `git add`는 파일 단위로.
