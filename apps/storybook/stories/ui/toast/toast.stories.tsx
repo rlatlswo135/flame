@@ -7,6 +7,7 @@ import {
 	CustomTimeoutExample,
 	DefaultExample,
 	DismissExample,
+	PauseOnHoverExample,
 } from "./toast.examples";
 
 type Story = StoryObj<typeof meta>;
@@ -18,7 +19,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					"Imperative toast notification system. Call `toast()` to show a notification; it returns the toast id. Call `toast.dismiss(id?)` to close one toast or all. Use `Toast` compound components (`Toast.Title`, `Toast.Description`, `Toast.Closer`) for structured, accessible content.",
+					"Imperative toast notification system. Call `toast()` to show a notification; it returns the toast id. Call `toast.dismiss(id?)` to close one toast or all. Use `Toast` compound components (`Toast.Title`, `Toast.Description`, `Toast.Closer`) for structured, accessible content. Auto-dismiss pauses for all toasts while the mouse is over a toast or focus is inside one, and resumes from the remaining time.",
 			},
 		},
 	},
@@ -99,7 +100,7 @@ export const Closer: Story = {
 		docs: {
 			description: {
 				story:
-					"Put `Toast.Closer` inside a toast to dismiss it with a button (keyboard accessible). A toast with a `Toast.Closer` no longer dismisses on click elsewhere. The auto-dismiss timer still runs. Give the button an accessible name (visible text or `aria-label`).",
+					"Put `Toast.Closer` inside a toast to dismiss it with a button (keyboard accessible). A toast with a `Toast.Closer` no longer dismisses on click elsewhere. The auto-dismiss timer still runs, but pauses while the button (or anything in the toast) has focus or is hovered. Give the button an accessible name (visible text or `aria-label`).",
 			},
 			source: {
 				code: `
@@ -142,6 +143,18 @@ toast.dismiss()   // close all
 		},
 	},
 	render: () => <DismissExample />,
+};
+
+export const PauseOnHover: Story = {
+	parameters: {
+		docs: {
+			description: {
+				story:
+					"While the mouse is over any toast, or keyboard focus is inside one, every toast stops its auto-dismiss timer. When both end, each toast resumes from its remaining time. Touch does not pause. Each button shows a 5-second toast.",
+			},
+		},
+	},
+	render: () => <PauseOnHoverExample />,
 };
 
 export const Placement: Story = {

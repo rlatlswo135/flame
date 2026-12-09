@@ -90,3 +90,32 @@ export const DismissExample = () => {
 		</div>
 	);
 };
+
+export const PauseOnHoverExample = () => {
+	const showPlainToast = () => {
+		toast(<div>Hover me to pause (5s)</div>, { timeout: 5000 });
+	};
+
+	const showCloserToast = () => {
+		toast(
+			<Toast>
+				<Toast.Title>Focus the button to pause (5s)</Toast.Title>
+				<Toast.Closer>
+					<button type="button">Close</button>
+				</Toast.Closer>
+			</Toast>,
+			{ timeout: 5000 },
+		);
+	};
+
+	return (
+		<div style={{ display: "flex", gap: 8 }}>
+			<button type="button" onClick={showPlainToast}>
+				Show toast
+			</button>
+			<button type="button" onClick={showCloserToast}>
+				Show toast with close button
+			</button>
+		</div>
+	);
+};

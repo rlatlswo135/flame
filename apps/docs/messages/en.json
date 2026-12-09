@@ -199,10 +199,10 @@
 				"titleProps": "All native div element attributes. Linked to parent Toast via aria-labelledby",
 				"descriptionProps": "All native div element attributes. Linked to parent Toast via aria-describedby",
 				"fnContent": "Toast content to display (ReactNode)",
-				"fnTimeout": "Auto-dismiss time in milliseconds",
+				"fnTimeout": "Auto-dismiss time in milliseconds. Pauses while a toast is hovered or has focus inside",
 				"fnReturns": "The toast id. Pass it to toast.dismiss(id) to close this toast",
 				"dismissId": "Id returned by toast(). Omit to close all toasts. Unknown or already-closed ids are ignored. Closing plays the same exit animation",
-				"closerChildren": "A single element (receives onClick) or a function receiving { close }. Closes the toast it is rendered in. A toast containing Toast.Closer no longer closes when clicked elsewhere; the auto-dismiss timer still runs. Give the close button an accessible name (visible text or aria-label)."
+				"closerChildren": "A single element (receives onClick) or a function receiving { close }. Closes the toast it is rendered in. A toast containing Toast.Closer no longer closes when clicked elsewhere; the auto-dismiss timer still runs (paused while hovered or focused). Give the close button an accessible name (visible text or aria-label)."
 			},
 			"demo": {
 				"showSuccess": "Show Success",
