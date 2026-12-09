@@ -138,7 +138,7 @@
 		},
 		"popover": {
 			"title": "Popover",
-			"description": "Floating UI 기반의 헤드리스 팝오버 컴포넌트. 포탈 렌더링, 포커스 트래핑, 닫기 처리, CSS 전환을 기본 지원합니다.",
+			"description": "Floating UI 기반의 헤드리스 팝오버 컴포넌트. 포탈 렌더링, 닫기 처리, CSS 전환을 기본 지원합니다. 열리면 포커스를 콘텐츠 안으로 옮기지만 기본으로는 가두지 않으며, Popover.Content에 modal을 주면 대화상자처럼 포커스를 가둡니다.",
 			"props": {
 				"children": "Popover 하위 컴포넌트 (Trigger, Content)",
 				"transition": "열기/닫기 CSS 전환 활성화. 사용자가 동작 줄이기(prefers-reduced-motion)를 켜면 무시하고 바로 열고 닫습니다",
@@ -151,12 +151,13 @@
 				"triggerChildren": "팝오버를 토글하는 클릭 가능한 요소",
 				"contentChildren": "표시할 콘텐츠 또는 floating 컨텍스트를 받는 렌더 함수",
 				"portal": "포탈에서 콘텐츠 렌더링 (Popover.Content에 전달)",
+				"modal": "true면 포커스를 콘텐츠 안에 가두고 바깥을 스크린리더에서 가립니다. 기본(false)은 포커스를 안으로 옮기기만 하고, Tab으로 콘텐츠를 벗어나면 닫힙니다. 함수 children에서는 적용되지 않습니다",
 				"contentProps": "모든 네이티브 section 요소 속성"
 			},
 			"demo": {
 				"openPopover": "팝오버 열기",
 				"popoverTitle": "팝오버 제목",
-				"popoverDescription": "Floating UI 기반의 헤드리스 팝오버입니다. 포탈 렌더링, 포커스 트래핑, CSS 전환을 지원합니다."
+				"popoverDescription": "Floating UI 기반의 헤드리스 팝오버입니다. 포탈 렌더링과 CSS 전환을 지원하고, 기본으로는 포커스를 가두지 않으며 modal로 가둘 수 있습니다."
 			}
 		},
 		"select": {

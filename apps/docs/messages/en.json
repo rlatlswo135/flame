@@ -138,7 +138,7 @@
 		},
 		"popover": {
 			"title": "Popover",
-			"description": "A headless popover component powered by Floating UI. Supports portal rendering, focus trapping, dismiss handling, and CSS transitions out of the box.",
+			"description": "A headless popover component powered by Floating UI. Supports portal rendering, dismiss handling, and CSS transitions out of the box. Opening moves focus into the content without trapping it by default; pass modal to Popover.Content to trap focus like a dialog.",
 			"props": {
 				"children": "Popover sub-components (Trigger, Content)",
 				"transition": "Enable CSS transitions for open/close. Ignored (opens and closes instantly) when the user prefers reduced motion (prefers-reduced-motion)",
@@ -151,12 +151,13 @@
 				"triggerChildren": "A clickable element that toggles the popover",
 				"contentChildren": "Content to display or a render function with floating context",
 				"portal": "Render content in a portal (passed to Popover.Content)",
+				"modal": "When true, traps focus inside the content and hides the outside from screen readers. By default (false), focus only moves into the content, and tabbing out of it closes the popover. Not applied with function children",
 				"contentProps": "All native section element attributes"
 			},
 			"demo": {
 				"openPopover": "Open Popover",
 				"popoverTitle": "Popover Title",
-				"popoverDescription": "This is a headless popover powered by Floating UI. It supports portal rendering, focus trapping, and CSS transitions."
+				"popoverDescription": "This is a headless popover powered by Floating UI. It supports portal rendering and CSS transitions, and does not trap focus by default; use modal to trap it."
 			}
 		},
 		"select": {
