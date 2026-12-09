@@ -14,7 +14,7 @@ import {
 import type { ElementFnChildren } from "@/core/types";
 import { useCtx } from "@/hooks/use-ctx";
 import { Portal } from "@/primitives/portal";
-import { cloneSingleElement } from "../utils";
+import { cloneSingleElement, prefersReducedMotion } from "../utils";
 import { ToastContext, ToastItemContext } from "./context";
 import { type ToastAnimation, toast, toastStore } from "./store";
 
@@ -41,14 +41,18 @@ export const Toaster = ({
 		toastStore.getSnapshot,
 	);
 
+	// 동작 줄이기면 소비자가 준 animation까지 건너뛴다(Drawer와 같다).
+	const getPlayableAnimation = () =>
+		prefersReducedMotion() ? null : resolvedAnimation;
+
 	const exitToast = async (id: number) => {
 		if (exitingIds.current.has(id)) return;
 		exitingIds.current.add(id);
 
 		const el = elMap.current.get(id);
-		if (el && resolvedAnimation) {
-			await el.animate(resolvedAnimation.exit, resolvedAnimation.options)
-				.finished;
+		const animation = getPlayableAnimation();
+		if (el && animation) {
+			await el.animate(animation.exit, animation.options).finished;
 		}
 		elMap.current.delete(id);
 		exitingIds.current.delete(id);
@@ -70,9 +74,8 @@ export const Toaster = ({
 
 		if (!elMap.current.has(id)) {
 			elMap.current.set(id, el);
-			if (resolvedAnimation) {
-				el.animate(resolvedAnimation.enter, resolvedAnimation.options);
-			}
+			const animation = getPlayableAnimation();
+			if (animation) el.animate(animation.enter, animation.options);
 		}
 	};
 

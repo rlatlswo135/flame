@@ -604,6 +604,71 @@ describe("Toast", () => {
 		});
 	});
 
+	describe("동작 줄이기", () => {
+		const originalAnimate = Element.prototype.animate;
+		const originalMatchMedia = window.matchMedia;
+		const animate = vi.fn(
+			() => ({ finished: Promise.resolve() }) as unknown as Animation,
+		);
+
+		const setReducedMotion = (reduce: boolean) => {
+			window.matchMedia = vi.fn((query: string) => ({
+				matches: reduce && query === "(prefers-reduced-motion: reduce)",
+				addEventListener: vi.fn(),
+				removeEventListener: vi.fn(),
+			})) as unknown as typeof window.matchMedia;
+		};
+
+		beforeEach(() => {
+			animate.mockClear();
+			Element.prototype.animate = animate;
+		});
+
+		afterEach(() => {
+			Element.prototype.animate = originalAnimate;
+			window.matchMedia = originalMatchMedia;
+		});
+
+		const showThenDismiss = async () => {
+			let id = 0;
+			act(() => {
+				id = toast(<div>알림</div>);
+			});
+			expect(screen.getByText("알림")).toBeInTheDocument();
+			await act(async () => {
+				toast.dismiss(id);
+			});
+		};
+
+		it("켜져 있으면 애니메이션 없이 뜨고 곧바로 사라진다", async () => {
+			setReducedMotion(true);
+			render(<Toaster />);
+			await showThenDismiss();
+			expect(animate).not.toHaveBeenCalled();
+			expect(screen.queryByText("알림")).not.toBeInTheDocument();
+		});
+
+		it("켜져 있으면 Toaster에 넘긴 animation도 재생하지 않는다", async () => {
+			setReducedMotion(true);
+			const animation = {
+				enter: [{ opacity: 0 }, { opacity: 1 }],
+				exit: [{ opacity: 1 }, { opacity: 0 }],
+			};
+			render(<Toaster animation={animation} />);
+			await showThenDismiss();
+			expect(animate).not.toHaveBeenCalled();
+			expect(screen.queryByText("알림")).not.toBeInTheDocument();
+		});
+
+		it("꺼져 있으면 등장·퇴장 애니메이션을 재생한다", async () => {
+			setReducedMotion(false);
+			render(<Toaster />);
+			await showThenDismiss();
+			expect(animate).toHaveBeenCalledTimes(2);
+			expect(screen.queryByText("알림")).not.toBeInTheDocument();
+		});
+	});
+
 	describe("live region", () => {
 		const getContainer = () => document.querySelector("[data-toast-container]");
 
