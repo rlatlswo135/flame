@@ -343,6 +343,157 @@ describe("Toast", () => {
 		});
 	});
 
+	describe("자동 닫힘 일시정지", () => {
+		const renderWithOutside = () => {
+			const user = userEvent.setup();
+			const result = render(
+				<>
+					<button type="button">밖</button>
+					<Toaster animation={false} />
+				</>,
+			);
+			const outside = screen.getByRole("button", { name: "밖" });
+			return { user, outside, ...result };
+		};
+
+		const advance = (ms: number) => {
+			act(() => {
+				vi.advanceTimersByTime(ms);
+			});
+		};
+
+		it("hover 중에는 timeout이 지나도 남는다 (조건 1)", async () => {
+			const { user } = renderWithOutside();
+			act(() => {
+				toast(<div>A</div>, { timeout: 3000 });
+			});
+			advance(2000);
+
+			await user.hover(screen.getByText("A"));
+			advance(10000);
+
+			expect(screen.getByText("A")).toBeInTheDocument();
+		});
+
+		it("hover가 끝나면 남은 시간부터 다시 흐른다 (조건 2)", async () => {
+			const { user, outside } = renderWithOutside();
+			act(() => {
+				toast(<div>A</div>, { timeout: 3000 });
+			});
+			advance(2000);
+			await user.hover(screen.getByText("A"));
+			advance(10000);
+
+			await user.hover(outside);
+			advance(900);
+			expect(screen.getByText("A")).toBeInTheDocument();
+			advance(200);
+			expect(screen.queryByText("A")).not.toBeInTheDocument();
+		});
+
+		it("하나에 hover하면 떠 있는 토스트가 전부 멈추고, 끝나면 각자 남은 시간 뒤 사라진다 (조건 3)", async () => {
+			const { user, outside } = renderWithOutside();
+			act(() => {
+				toast(<div>A</div>, { timeout: 3000 });
+			});
+			advance(1000);
+			act(() => {
+				toast(<div>B</div>, { timeout: 3000 });
+			});
+
+			await user.hover(screen.getByText("A"));
+			advance(10000);
+			expect(screen.getByText("A")).toBeInTheDocument();
+			expect(screen.getByText("B")).toBeInTheDocument();
+
+			await user.hover(outside);
+			advance(2100);
+			expect(screen.queryByText("A")).not.toBeInTheDocument();
+			expect(screen.getByText("B")).toBeInTheDocument();
+			advance(1000);
+			expect(screen.queryByText("B")).not.toBeInTheDocument();
+		});
+
+		it("멈춘 동안 뜬 토스트도 멈춰 있다가 재개되면 자기 timeout 전체를 센다 (조건 6)", async () => {
+			const { user, outside } = renderWithOutside();
+			act(() => {
+				toast(<div>A</div>, { timeout: 60000 });
+			});
+			await user.hover(screen.getByText("A"));
+			act(() => {
+				toast(<div>C</div>, { timeout: 3000 });
+			});
+			advance(10000);
+			expect(screen.getByText("C")).toBeInTheDocument();
+
+			await user.hover(outside);
+			advance(2900);
+			expect(screen.getByText("C")).toBeInTheDocument();
+			advance(200);
+			expect(screen.queryByText("C")).not.toBeInTheDocument();
+		});
+
+		it("멈춘 동안 toast.dismiss()는 바로 닫고, 그 뒤 새 토스트는 정상적으로 사라진다 (조건 9)", async () => {
+			const { user } = renderWithOutside();
+			act(() => {
+				toast(<div>A</div>, { timeout: 3000 });
+				toast(<div>B</div>, { timeout: 3000 });
+			});
+			await user.hover(screen.getByText("A"));
+
+			act(() => {
+				toast.dismiss();
+			});
+			expect(screen.queryByText("A")).not.toBeInTheDocument();
+			expect(screen.queryByText("B")).not.toBeInTheDocument();
+
+			act(() => {
+				toast(<div>새 토스트</div>, { timeout: 3000 });
+			});
+			advance(3100);
+			expect(screen.queryByText("새 토스트")).not.toBeInTheDocument();
+		});
+
+		it("터치로 누른 것은 멈춤으로 치지 않는다 (조건 10)", async () => {
+			const { user } = renderWithOutside();
+			act(() => {
+				toast(
+					<div>
+						<span>본문</span>
+						<Toast.Closer>
+							<button type="button">닫기</button>
+						</Toast.Closer>
+					</div>,
+					{ timeout: 3000 },
+				);
+			});
+
+			// 누른 채로 두어야 터치를 hover로 치는 구현과 구별된다(떼면 leave가 와서 둘 다 통과).
+			await user.pointer({
+				keys: "[TouchA>]",
+				target: screen.getByText("본문"),
+			});
+			advance(3100);
+			expect(screen.queryByText("본문")).not.toBeInTheDocument();
+		});
+
+		it("멈춘 채 Toaster가 언마운트되면 멈춤이 풀린다 (조건 11)", async () => {
+			const { user, unmount } = renderWithOutside();
+			act(() => {
+				toast(<div>A</div>, { timeout: 60000 });
+			});
+			await user.hover(screen.getByText("A"));
+
+			unmount();
+			renderWithOutside();
+			act(() => {
+				toast(<div>새 토스트</div>, { timeout: 3000 });
+			});
+			advance(3100);
+			expect(screen.queryByText("새 토스트")).not.toBeInTheDocument();
+		});
+	});
+
 	describe("에러 처리", () => {
 		it("토스트 밖에서 Closer를 렌더링하면 에러가 발생한다", () => {
 			expect(() =>

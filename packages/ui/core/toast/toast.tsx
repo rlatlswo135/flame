@@ -2,7 +2,9 @@
 
 import {
 	type ComponentPropsWithRef,
+	type PointerEvent,
 	type ReactNode,
+	useEffect,
 	useLayoutEffect,
 	useRef,
 	useState,
@@ -121,7 +123,15 @@ type ToastItemProps = {
 
 const ToastItem = ({ id, status, onRefMount, children }: ToastItemProps) => {
 	const [closerCount, setCloserCount] = useState(0);
+	const [isHovered, setIsHovered] = useState(false);
 	const hasCloser = closerCount > 0;
+	const pausesDismiss = isHovered && status === "active";
+
+	useEffect(() => {
+		if (!pausesDismiss) return;
+		toastStore.pause(id);
+		return () => toastStore.resume(id);
+	}, [pausesDismiss, id]);
 
 	const dismiss = () => {
 		toast.dismiss(id);
@@ -132,6 +142,15 @@ const ToastItem = ({ id, status, onRefMount, children }: ToastItemProps) => {
 		dismiss();
 	};
 
+	// 터치 뒤에는 브라우저가 hover를 남겨 두므로 마우스 포인터만 hover로 친다.
+	const handlePointerEnter = (e: PointerEvent) => {
+		if (e.pointerType === "mouse") setIsHovered(true);
+	};
+
+	const handlePointerLeave = (e: PointerEvent) => {
+		if (e.pointerType === "mouse") setIsHovered(false);
+	};
+
 	return (
 		<ToastItemContext value={{ dismiss, setCloserCount }}>
 			{/** biome-ignore lint/a11y/noStaticElementInteractions: this is a toast wrapper */}
@@ -139,6 +158,8 @@ const ToastItem = ({ id, status, onRefMount, children }: ToastItemProps) => {
 				ref={(el) => onRefMount(id, status, el)}
 				style={{ pointerEvents: "auto" }}
 				onClick={handleClick}
+				onPointerEnter={handlePointerEnter}
+				onPointerLeave={handlePointerLeave}
 			>
 				{children}
 			</div>

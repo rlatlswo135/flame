@@ -4,9 +4,16 @@ type ToastStatus = "active" | "exiting";
 
 type Toast = {
 	id: number;
-	timeoutId: NodeJS.Timeout;
 	content: ReactNode;
 	status: ToastStatus;
+};
+
+type DismissTimer = {
+	remaining: number;
+	running?: {
+		timeoutId: ReturnType<typeof setTimeout>;
+		startedAt: number;
+	};
 };
 
 type ToastAnimation = {
@@ -22,6 +29,32 @@ type ToastOptions = {
 let _id = 0;
 let toasts: Toast[] = [];
 const listeners: Set<() => void> = new Set();
+const timers = new Map<number, DismissTimer>();
+const pausingIds = new Set<number>();
+
+const startTimer = (id: number) => {
+	const timer = timers.get(id);
+	if (!timer) return;
+	const startedAt = Date.now();
+	const timeoutId = setTimeout(() => {
+		toastStore.markExiting(id);
+		toastStore.signal();
+	}, timer.remaining);
+	timer.running = { timeoutId, startedAt };
+};
+
+const stopTimer = (timer: DismissTimer) => {
+	const { running } = timer;
+	if (!running) return;
+	clearTimeout(running.timeoutId);
+	timer.remaining -= Date.now() - running.startedAt;
+	delete timer.running;
+};
+
+const clearTimer = (id: number) => {
+	clearTimeout(timers.get(id)?.running?.timeoutId);
+	timers.delete(id);
+};
 
 export const toastStore = {
 	subscribe: (listener: () => void) => {
@@ -41,26 +74,30 @@ export const toastStore = {
 	markExiting: (id: number) => {
 		toasts = toasts.map((t) => {
 			if (t.id !== id || t.status !== "active") return t;
-			clearTimeout(t.timeoutId);
+			clearTimer(id);
 			return { ...t, status: "exiting" as const };
 		});
 	},
 	remove: (id: number) => {
-		const filteredToast: Toast[] = [];
-
-		toasts.forEach((t) => {
-			if (t.id === id) {
-				clearTimeout(t.timeoutId);
-			} else {
-				filteredToast.push(t);
-			}
-		});
-		toasts = filteredToast;
+		clearTimer(id);
+		toasts = toasts.filter((t) => t.id !== id);
+	},
+	pause: (id: number) => {
+		const wasRunning = pausingIds.size === 0;
+		pausingIds.add(id);
+		if (wasRunning) {
+			for (const timer of timers.values()) stopTimer(timer);
+		}
+	},
+	resume: (id: number) => {
+		if (!pausingIds.delete(id)) return;
+		if (pausingIds.size === 0) {
+			for (const timerId of timers.keys()) startTimer(timerId);
+		}
 	},
 	reset: () => {
-		toasts.forEach((t) => {
-			clearTimeout(t.timeoutId);
-		});
+		for (const timerId of timers.keys()) clearTimer(timerId);
+		pausingIds.clear();
 		toasts = [];
 	},
 	getSnapshot: () => toasts,
@@ -69,12 +106,11 @@ export const toastStore = {
 const show = (content: ReactNode, options?: ToastOptions): number => {
 	const id = ++_id;
 
-	const timeoutId = setTimeout(() => {
-		toastStore.markExiting(id);
-		toastStore.signal();
-	}, options?.timeout ?? 3000);
+	timers.set(id, { remaining: options?.timeout ?? 3000 });
+	const isPaused = pausingIds.size > 0;
+	if (!isPaused) startTimer(id);
 
-	toastStore.unshift({ id, content, timeoutId, status: "active" });
+	toastStore.unshift({ id, content, status: "active" });
 	toastStore.signal();
 
 	return id;
