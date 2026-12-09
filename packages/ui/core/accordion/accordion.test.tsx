@@ -29,6 +29,14 @@ const renderAccordion = (props?: Parameters<typeof Accordion>[0]) => {
 	return { user };
 };
 
+const mockReducedMotion = (reduce: boolean) => {
+	window.matchMedia = vi.fn((query: string) => ({
+		matches: reduce && query === "(prefers-reduced-motion: reduce)",
+		addEventListener: vi.fn(),
+		removeEventListener: vi.fn(),
+	})) as unknown as typeof window.matchMedia;
+};
+
 describe("Accordion", () => {
 	describe("열기/닫기", () => {
 		it("Trigger 클릭 시 해당 Content가 열린다", async () => {
@@ -297,6 +305,28 @@ describe("Accordion", () => {
 			expect(screen.getByTestId("content")).toHaveAttribute(
 				"data-expanded",
 				"true",
+			);
+		});
+	});
+
+	describe("동작 줄이기", () => {
+		const originalMatchMedia = window.matchMedia;
+
+		afterEach(() => {
+			window.matchMedia = originalMatchMedia;
+		});
+
+		it("켜져 있으면 패널에 transition이 없다", () => {
+			mockReducedMotion(true);
+			renderAccordion();
+			expect(screen.getByTestId("content-1").style.transition).toBe("");
+		});
+
+		it("꺼져 있으면 패널이 250ms로 펼쳐진다", () => {
+			mockReducedMotion(false);
+			renderAccordion();
+			expect(screen.getByTestId("content-1").style.transition).toContain(
+				"250ms",
 			);
 		});
 	});

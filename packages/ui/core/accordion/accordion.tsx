@@ -9,6 +9,7 @@ import {
 } from "react";
 import type { ElementFnChildren } from "@/core/types";
 import { useCtx } from "@/hooks/use-ctx";
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { useResolvedId } from "@/hooks/use-resolved-id";
 import { cloneSingleElement } from "../utils";
 import { AccordionContext, AccordionItemContext } from "./context";
@@ -97,12 +98,15 @@ export type AccordionContentProps = ComponentPropsWithRef<"div">;
 
 const Content = ({ children, ...props }: AccordionContentProps) => {
 	const { isExpanded, contentId } = useCtx(AccordionItemContext);
+	const prefersReducedMotion = usePrefersReducedMotion();
 
 	const sectionStyle: CSSProperties = {
 		...props.style,
 		display: "grid",
 		gridTemplateRows: isExpanded ? "1fr" : "0fr",
-		transition: "grid-template-rows 250ms ease",
+		...(!prefersReducedMotion && {
+			transition: "grid-template-rows 250ms ease",
+		}),
 	};
 
 	return (

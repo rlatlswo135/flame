@@ -27,6 +27,7 @@ export const cn = (...classes: (string | undefined | null | false)[]) => {
 	return classes.filter(Boolean).join(" ");
 };
 
+// 이벤트 시점(애니메이션 시작 직전)에 쓴다. 렌더 중에는 usePrefersReducedMotion을 쓴다(SSR 출력 불일치 방지).
 export const prefersReducedMotion = () =>
 	typeof window !== "undefined" &&
 	window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;

@@ -29,6 +29,7 @@ import {
 	useState,
 } from "react";
 import type { FnChildren, Merge } from "@/core/types";
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import type { OptionalPortalProps } from "@/primitives/optional-portal";
 
 type BaseProps = {
@@ -125,6 +126,10 @@ export const useFloatingBase = ({
 	const focus = useFocus(floating.context, { enabled: false, ...focusOptions });
 	const dismiss = useDismiss(floating.context, dismissOptions);
 
+	const prefersReducedMotion = usePrefersReducedMotion();
+	// 동작 줄이기면 transition을 끈 것과 같게 다룬다: 스타일 없이 open 값으로 바로 마운트·언마운트한다.
+	const transitionEnabled = Boolean(transitionOptions) && !prefersReducedMotion;
+
 	const transition = useTransitionStyles(
 		floating.context,
 		typeof transitionOptions === "object" ? transitionOptions : undefined,
@@ -144,14 +149,14 @@ export const useFloatingBase = ({
 			ref: floating.refs.setFloating,
 			style: {
 				...floating.floatingStyles,
-				...(transitionOptions && transition.styles),
+				...(transitionEnabled && transition.styles),
 			},
 		}),
 		[
 			floating.floatingStyles,
 			floating.refs.setFloating,
 			transition.styles,
-			transitionOptions,
+			transitionEnabled,
 		],
 	);
 
@@ -160,6 +165,6 @@ export const useFloatingBase = ({
 		baseTriggerProps,
 		baseContentProps,
 		interactions,
-		transition: transitionOptions ? transition : null,
+		transition: transitionEnabled ? transition : null,
 	};
 };

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-// TODO: 필요여부 체크 -> utils내 중복이 어느정도 있어보임
+// 렌더 값(style 등)에 쓴다. 마운트 뒤에 반영해 서버 렌더와 첫 클라이언트 렌더가 같다. 이벤트 시점 판정은 core/utils의 prefersReducedMotion().
 export const usePrefersReducedMotion = () => {
 	const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
 
