@@ -1,6 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Popover } from "flame-ui";
-import { FullCustomExample } from "./popover.examples";
+import {
+	FocusModalExample,
+	FocusNonModalExample,
+	FocusPortalExample,
+	FullCustomExample,
+} from "./popover.examples";
 
 type Story = StoryObj<typeof meta>;
 
@@ -11,7 +16,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					"A floating content container built on `@floating-ui/react` (peer dependency). Supports click interaction, portal rendering, focus management, and transition animations. Use function children on `Popover.Content` for full custom rendering with direct access to Floating UI. See [Floating UI docs](https://floating-ui.com) for positioning options.",
+					"A floating content container built on `@floating-ui/react` (peer dependency). Supports click interaction, portal rendering, focus management, and transition animations. By default, opening moves focus into `Popover.Content` without trapping it: tabbing out of the content closes it, and the rest of the page stays available to screen readers. Pass `modal` to `Popover.Content` to trap focus and hide the outside content like a dialog. Use function children on `Popover.Content` for full custom rendering with direct access to Floating UI. See [Floating UI docs](https://floating-ui.com) for positioning options.",
 			},
 		},
 	},
@@ -169,6 +174,84 @@ export const FullCustom: Story = {
 		},
 	},
 	render: () => <FullCustomExample />,
+};
+
+export const FocusNonModal: Story = {
+	parameters: {
+		docs: {
+			description: {
+				story:
+					"Default (non-modal). Opening moves focus to the first focusable element in the content. Tab past the last button to move focus to the next page button; the popover closes. The page is not hidden from screen readers.",
+			},
+			source: {
+				code: `
+<button type="button">page button before</button>
+<Popover>
+  <Popover.Trigger>
+    <button type="button">open popover</button>
+  </Popover.Trigger>
+  <Popover.Content>
+    <button type="button">first</button>
+    <button type="button">second</button>
+  </Popover.Content>
+</Popover>
+<button type="button">page button after</button>`,
+			},
+		},
+	},
+	render: () => <FocusNonModalExample />,
+};
+
+export const FocusModal: Story = {
+	parameters: {
+		docs: {
+			description: {
+				story:
+					"With `modal`, focus is trapped: Tab cycles inside the content, and the outside page is hidden from screen readers (`aria-hidden`/`inert`) until the popover closes.",
+			},
+			source: {
+				code: `
+<button type="button">page button before</button>
+<Popover>
+  <Popover.Trigger>
+    <button type="button">open popover</button>
+  </Popover.Trigger>
+  <Popover.Content modal>
+    <button type="button">first</button>
+    <button type="button">second</button>
+  </Popover.Content>
+</Popover>
+<button type="button">page button after</button>`,
+			},
+		},
+	},
+	render: () => <FocusModalExample />,
+};
+
+export const FocusPortal: Story = {
+	parameters: {
+		docs: {
+			description: {
+				story:
+					"With `portal` (and no `modal`), the content renders at the end of `body`, but tab order still continues from the trigger: tabbing past the last button moves focus to the page button right after the trigger and closes the popover.",
+			},
+			source: {
+				code: `
+<button type="button">page button before</button>
+<Popover>
+  <Popover.Trigger>
+    <button type="button">open popover</button>
+  </Popover.Trigger>
+  <Popover.Content portal>
+    <button type="button">first</button>
+    <button type="button">second</button>
+  </Popover.Content>
+</Popover>
+<button type="button">page button after</button>`,
+			},
+		},
+	},
+	render: () => <FocusPortalExample />,
 };
 
 export default meta;
