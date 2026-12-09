@@ -31,9 +31,21 @@ const Trigger = ({ children }: PopoverTriggerProps) => {
 	return cloneElement(children, triggerProps);
 };
 
-export type PopoverContentProps = FloatingContentProps<"section">;
+export type PopoverContentProps = FloatingContentProps<"section"> & {
+	/**
+	 * true면 포커스를 Content 안에 가두고 바깥을 스크린리더에서 가린다.
+	 * 기본(false)은 포커스를 안으로 옮기기만 하고, 포커스가 밖으로 나가면 닫힌다.
+	 * 함수 children에서는 적용되지 않는다.
+	 */
+	modal?: boolean;
+};
 
-const Content = ({ children, portal, ...props }: PopoverContentProps) => {
+const Content = ({
+	children,
+	portal,
+	modal = false,
+	...props
+}: PopoverContentProps) => {
 	const { floating, transition, interactions, baseContentProps } =
 		useCtx(PopoverContext);
 
@@ -46,7 +58,7 @@ const Content = ({ children, portal, ...props }: PopoverContentProps) => {
 
 	return (
 		<OptionalPortal portal={portal}>
-			<FloatingFocusManager context={floating.context} modal>
+			<FloatingFocusManager context={floating.context} modal={modal}>
 				<section
 					{...interactions.getFloatingProps(props)}
 					{...baseContentProps}

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Popover } from "./popover";
 
@@ -18,6 +18,32 @@ const renderPopover = (props?: Parameters<typeof Popover>[0]) => {
 
 	return { user };
 };
+
+const renderFocusPopover = (modal?: boolean) => {
+	const user = userEvent.setup();
+
+	render(
+		<>
+			<button type="button">앞</button>
+			<Popover>
+				<Popover.Trigger>
+					<button type="button">트리거</button>
+				</Popover.Trigger>
+				<Popover.Content data-testid="content" modal={modal}>
+					<button type="button">첫째</button>
+					<button type="button">둘째</button>
+				</Popover.Content>
+			</Popover>
+			<button type="button">뒤</button>
+		</>,
+	);
+
+	return { user };
+};
+
+// Floating UI가 non-modal에서도 붙이는 data-floating-ui-inert 표식은 가림이 아니라서 보지 않는다.
+const isHiddenFromOutside = (element: HTMLElement) =>
+	element.closest('[aria-hidden="true"], [inert]') !== null;
 
 const mockReducedMotion = (reduce: boolean) => {
 	window.matchMedia = vi.fn((query: string) => ({
@@ -113,6 +139,60 @@ describe("Popover", () => {
 			await user.click(screen.getByText("트리거"));
 			await user.click(screen.getByText("트리거"));
 			expect(screen.getByTestId("content")).toBeInTheDocument();
+		});
+	});
+	describe("포커스 관리", () => {
+		it("기본은 열리면 Content 안 첫 요소로 포커스가 간다", async () => {
+			const { user } = renderFocusPopover();
+			await user.click(screen.getByText("트리거"));
+			await waitFor(() => expect(screen.getByText("첫째")).toHaveFocus());
+		});
+
+		it("기본은 Content 바깥을 aria-hidden·inert로 가리지 않는다", async () => {
+			const { user } = renderFocusPopover();
+			await user.click(screen.getByText("트리거"));
+			await waitFor(() => expect(screen.getByText("첫째")).toHaveFocus());
+			expect(isHiddenFromOutside(screen.getByText("앞"))).toBe(false);
+			expect(isHiddenFromOutside(screen.getByText("뒤"))).toBe(false);
+		});
+
+		it("기본은 마지막 요소에서 Tab을 누르면 다음 요소로 가고 닫힌다", async () => {
+			const { user } = renderFocusPopover();
+			await user.click(screen.getByText("트리거"));
+			await waitFor(() => expect(screen.getByText("첫째")).toHaveFocus());
+			await user.tab();
+			await user.tab();
+			expect(screen.getByText("뒤")).toHaveFocus();
+			expect(screen.queryByTestId("content")).not.toBeInTheDocument();
+		});
+
+		it("modal이면 Tab이 Content 안에서만 돌고 바깥을 aria-hidden 또는 inert로 가린다", async () => {
+			const { user } = renderFocusPopover(true);
+			await user.click(screen.getByText("트리거"));
+			await waitFor(() => expect(screen.getByText("첫째")).toHaveFocus());
+			for (let i = 0; i < 3; i++) await user.tab();
+			expect(screen.getByText("둘째")).toHaveFocus();
+			expect(screen.getByTestId("content")).toBeInTheDocument();
+			expect(isHiddenFromOutside(screen.getByText("앞"))).toBe(true);
+			expect(isHiddenFromOutside(screen.getByText("뒤"))).toBe(true);
+		});
+
+		it.each([
+			["기본", undefined],
+			["modal", true],
+		])("%s에서 ESC로 닫으면 포커스가 트리거로 돌아온다", async (_, modal) => {
+			const { user } = renderFocusPopover(modal);
+			await user.click(screen.getByText("트리거"));
+			await waitFor(() => expect(screen.getByText("첫째")).toHaveFocus());
+			await user.keyboard("{Escape}");
+			expect(screen.queryByTestId("content")).not.toBeInTheDocument();
+			await waitFor(() => expect(screen.getByText("트리거")).toHaveFocus());
+		});
+
+		it("포커스 가능한 요소가 없으면 Content 자체가 포커스를 받는다", async () => {
+			const { user } = renderPopover();
+			await user.click(screen.getByText("트리거"));
+			await waitFor(() => expect(screen.getByTestId("content")).toHaveFocus());
 		});
 	});
 });
