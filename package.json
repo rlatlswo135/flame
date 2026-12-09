@@ -25,7 +25,8 @@
     "clear": "rm -rf node_modules && pnpm @ui clear && pnpm @docs clear && pnpm @storybook clear && pnpm store prune",
     "prepare": "husky",
     "lint": "biome check --write --verbose --files-ignore-unknown=true",
-    "test": "pnpm --parallel -r run test"
+    "test": "pnpm --parallel -r run test",
+    "harness": "c2h start --attach"
   },
   "devDependencies": {
     "@biomejs/biome": "catalog:",
