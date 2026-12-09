@@ -6,7 +6,7 @@
 - [S003 — Toast를 코드와 닫기 버튼으로 닫기 (`toast.dismiss`, `Toast.Closer`)](S003/result.md) · 의존: 없음 · 완료
 - [S004 — Toast 자동 닫힘 타이머를 hover·포커스 중 일시정지](S004/result.md) · 의존: S003 · 완료
 - [S005 — Toast를 미리 마운트된 live region으로 알리기 + reduced-motion 일관성(Toast·Accordion·floating transition)](S005/result.md) · 의존: S003, S004 · 완료
-- S007 — Popover `modal` 옵션(포커스 이동·가두기) · 의존: 없음 · 예정
+- [S007 — Popover는 기본으로 포커스를 가두지 않고, `modal`을 주면 가둔다](S007/result.md) · 의존: 없음 · 완료
 - S008 — Trigger 계열의 소비자 props·ref 병합(`cloneSingleElement`) · 의존: S001 · 예정
 - S009 — Select 잔여 항목(닫힐 때 포커스, disabled option, 폼 연동, Tab 갇힘) · 의존: 없음 · 예정
 - S010 — Tabs RTL 방향키 반전과 controlled `value` · 의존: 없음 · 예정
