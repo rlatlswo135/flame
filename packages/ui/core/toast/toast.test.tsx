@@ -604,6 +604,40 @@ describe("Toast", () => {
 		});
 	});
 
+	describe("live region", () => {
+		const getContainer = () => document.querySelector("[data-toast-container]");
+
+		it("토스트가 없어도 컨테이너가 이름 있는 polite live region이다", () => {
+			renderToaster();
+			const container = getContainer();
+			expect(container).toHaveAttribute("aria-live", "polite");
+			expect(container).toHaveAttribute("aria-label");
+		});
+
+		it("토스트는 컨테이너 안에 추가되고 자체 live region 속성이 없다", () => {
+			renderToaster();
+			act(() => {
+				toast(
+					<Toast>
+						<Toast.Title>제목</Toast.Title>
+						<Toast.Description>설명</Toast.Description>
+					</Toast>,
+				);
+			});
+			const container = getContainer();
+			const title = screen.getByText("제목");
+			expect(container).toContainElement(title);
+			expect(container?.querySelector('[role="status"]')).toBeNull();
+			const liveAttrs = "[aria-live], [aria-labelledby], [aria-describedby]";
+			expect(container?.querySelector(liveAttrs)).toBeNull();
+		});
+
+		it("소비자가 넘긴 aria-live 값을 쓴다", () => {
+			renderToaster({ "aria-live": "assertive" });
+			expect(getContainer()).toHaveAttribute("aria-live", "assertive");
+		});
+	});
+
 	describe("에러 처리", () => {
 		it("토스트 밖에서 Closer를 렌더링하면 에러가 발생한다", () => {
 			expect(() =>

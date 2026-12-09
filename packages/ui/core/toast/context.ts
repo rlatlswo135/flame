@@ -2,11 +2,8 @@
 
 import { createContext, type Dispatch, type SetStateAction } from "react";
 
-type ToastContextValue = {
-	id: string;
-};
-
-export const ToastContext = createContext<ToastContextValue | null>(null);
+// Title·Description이 Toast(Root) 안에서만 쓰이도록 확인하는 용도다.
+export const ToastContext = createContext(false);
 
 type ToastItemContextValue = {
 	dismiss: () => void;

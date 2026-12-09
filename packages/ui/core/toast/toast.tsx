@@ -13,7 +13,6 @@ import {
 } from "react";
 import type { ElementFnChildren } from "@/core/types";
 import { useCtx } from "@/hooks/use-ctx";
-import { useResolvedId } from "@/hooks/use-resolved-id";
 import { Portal } from "@/primitives/portal";
 import { cloneSingleElement } from "../utils";
 import { ToastContext, ToastItemContext } from "./context";
@@ -85,6 +84,7 @@ export const Toaster = ({
 					position: "fixed",
 					pointerEvents: "none",
 				}}
+				aria-live="polite"
 				{...props}
 				data-toast-container
 				aria-label="notifications"
@@ -188,46 +188,25 @@ const ToastItem = ({ id, status, onRefMount, children }: ToastItemProps) => {
 
 export type ToastRootProps = ComponentPropsWithRef<"div">;
 
-const ToastRoot = ({ children, ...props }: ToastRootProps) => {
-	const id = useResolvedId();
-
-	return (
-		<ToastContext value={{ id }}>
-			{/** biome-ignore lint/a11y/useSemanticElements: role="status" has no exact HTML equivalent */}
-			<div
-				{...props}
-				role="status"
-				aria-live="polite"
-				aria-labelledby={`toast-title-${id}`}
-				aria-describedby={`toast-desc-${id}`}
-			>
-				{children}
-			</div>
-		</ToastContext>
-	);
-};
+// 낭독은 Toaster 컨테이너(live region)가 맡으므로 Root는 role·aria-live를 붙이지 않는다.
+const ToastRoot = ({ children, ...props }: ToastRootProps) => (
+	<ToastContext value={true}>
+		<div {...props}>{children}</div>
+	</ToastContext>
+);
 
 export type ToastTitleProps = ComponentPropsWithRef<"div">;
 
 const Title = ({ children, ...props }: ToastTitleProps) => {
-	const { id } = useCtx(ToastContext);
-
-	return (
-		<div id={`toast-title-${id}`} {...props}>
-			{children}
-		</div>
-	);
+	useCtx(ToastContext);
+	return <div {...props}>{children}</div>;
 };
 
 export type ToastDescriptionProps = ComponentPropsWithRef<"div">;
 
 const Description = ({ children, ...props }: ToastDescriptionProps) => {
-	const { id } = useCtx(ToastContext);
-	return (
-		<div id={`toast-desc-${id}`} {...props}>
-			{children}
-		</div>
-	);
+	useCtx(ToastContext);
+	return <div {...props}>{children}</div>;
 };
 
 export type ToastCloserProps = ElementFnChildren<{ close: () => void }>;
