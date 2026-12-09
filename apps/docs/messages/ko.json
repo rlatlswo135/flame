@@ -54,7 +54,7 @@
 				"itemChildren": "Trigger와 Content 하위 컴포넌트",
 				"itemInitialOpen": "아이템의 초기 확장 상태",
 				"triggerChildren": "클릭 가능한 요소 또는 toggle 핸들러를 받는 렌더 함수. aria-controls 자동 적용",
-				"contentProps": "네이티브 div 요소 속성을 받아 자동 생성된 id와 함께 <section />으로 렌더링"
+				"contentProps": "네이티브 div 요소 속성을 받아 자동 생성된 id와 함께 <section />으로 렌더링. 사용자가 동작 줄이기(prefers-reduced-motion)를 켜면 전환 없이 바로 펼치고 접습니다"
 			},
 			"demo": {
 				"whatIsFlame": "Flame이란?",
@@ -141,7 +141,7 @@
 			"description": "Floating UI 기반의 헤드리스 팝오버 컴포넌트. 포탈 렌더링, 포커스 트래핑, 닫기 처리, CSS 전환을 기본 지원합니다.",
 			"props": {
 				"children": "Popover 하위 컴포넌트 (Trigger, Content)",
-				"transition": "열기/닫기 CSS 전환 활성화",
+				"transition": "열기/닫기 CSS 전환 활성화. 사용자가 동작 줄이기(prefers-reduced-motion)를 켜면 무시하고 바로 열고 닫습니다",
 				"dismiss": "닫기 동작 설정 (외부 클릭, Esc 키)",
 				"onOpen": "팝오버가 열릴 때 호출 (비제어 모드)",
 				"onClose": "팝오버가 닫힐 때 호출 (비제어 모드)",
@@ -165,7 +165,7 @@
 			"props": {
 				"value": "현재 선택된 값",
 				"onChange": "옵션 선택 시 콜백",
-				"transition": "열기/닫기 CSS 전환 활성화",
+				"transition": "열기/닫기 CSS 전환 활성화. 사용자가 동작 줄이기(prefers-reduced-motion)를 켜면 무시하고 바로 열고 닫습니다",
 				"dismiss": "닫기 동작 설정 (외부 클릭, Esc 키)",
 				"onOpen": "옵션 목록이 열릴 때 호출 (비제어 모드)",
 				"onClose": "옵션 목록이 닫힐 때 호출 (비제어 모드)",
@@ -193,11 +193,11 @@
 			"description": "명령형 토스트 알림 시스템. Toaster 컨테이너를 한 번 배치한 후, 어디서든 toast()를 호출하여 자동 해제되는 알림을 표시합니다.",
 			"props": {
 				"placement": "화면에서 토스트 컨테이너의 위치",
-				"animation": "토스트 열기/닫기 애니메이션 설정. false로 비활성화 가능",
-				"toasterProps": "모든 네이티브 section 요소 속성",
-				"toastProps": "모든 네이티브 div 요소 속성. role=\"status\"와 aria-live=\"polite\"가 적용되며, aria-labelledby/aria-describedby로 Toast.Title·Toast.Description를 연결하므로 둘을 함께 포함하세요.",
-				"titleProps": "모든 네이티브 div 요소 속성. aria-labelledby를 통해 부모 Toast에 연결",
-				"descriptionProps": "모든 네이티브 div 요소 속성. aria-describedby를 통해 부모 Toast에 연결",
+				"animation": "토스트 열기/닫기 애니메이션 설정. false로 비활성화 가능. 사용자가 동작 줄이기(prefers-reduced-motion)를 켜면 직접 넘긴 애니메이션도 재생하지 않습니다",
+				"toasterProps": "모든 네이티브 section 요소 속성. 컨테이너가 live region입니다(기본 aria-live=\"polite\", aria-live를 넘겨 \"assertive\"·\"off\" 등으로 바꿀 수 있음). 스크린리더가 낭독하려면 토스트를 띄우기 전에 Toaster가 마운트돼 있어야 합니다",
+				"toastProps": "모든 네이티브 div 요소 속성. 더 이상 role·aria-live를 붙이지 않습니다: Toaster 컨테이너가 live region으로 토스트의 글자 내용을 낭독합니다",
+				"titleProps": "모든 네이티브 div 요소 속성. Toast 안에서 사용",
+				"descriptionProps": "모든 네이티브 div 요소 속성. Toast 안에서 사용",
 				"fnContent": "표시할 토스트 콘텐츠 (ReactNode)",
 				"fnTimeout": "자동 해제 시간 (밀리초). 토스트에 마우스를 올리거나 토스트 안에 포커스가 있는 동안에는 멈춥니다",
 				"fnReturns": "토스트 id. toast.dismiss(id)에 넘겨 이 토스트를 닫습니다",
@@ -249,7 +249,7 @@
 				"shift": "뷰포트를 벗어나지 않도록 축을 따라 이동 옵션",
 				"delay": "호버 열기/닫기 딜레이 (밀리초 또는 { open, close } 객체)",
 				"children": "Tooltip.Trigger와 Tooltip.Content 하위 컴포넌트",
-				"transition": "열기/닫기 CSS 전환 활성화",
+				"transition": "열기/닫기 CSS 전환 활성화. 사용자가 동작 줄이기(prefers-reduced-motion)를 켜면 무시하고 바로 열고 닫습니다",
 				"dismiss": "닫기 동작 설정 (외부 클릭, Esc 키)",
 				"onOpen": "툴팁이 열릴 때 호출 (비제어 모드)",
 				"onClose": "툴팁이 닫힐 때 호출 (비제어 모드)",

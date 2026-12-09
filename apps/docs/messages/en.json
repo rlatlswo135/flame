@@ -54,7 +54,7 @@
 				"itemChildren": "Trigger and Content sub-components",
 				"itemInitialOpen": "Initial expanded state of the item",
 				"triggerChildren": "A clickable element or render function that receives the toggle handler. Receives aria-controls automatically",
-				"contentProps": "Accepts native div element attributes; renders as <section /> with an auto-generated id"
+				"contentProps": "Accepts native div element attributes; renders as <section /> with an auto-generated id. Expands and collapses without transition when the user prefers reduced motion (prefers-reduced-motion)"
 			},
 			"demo": {
 				"whatIsFlame": "What is Flame?",
@@ -141,7 +141,7 @@
 			"description": "A headless popover component powered by Floating UI. Supports portal rendering, focus trapping, dismiss handling, and CSS transitions out of the box.",
 			"props": {
 				"children": "Popover sub-components (Trigger, Content)",
-				"transition": "Enable CSS transitions for open/close",
+				"transition": "Enable CSS transitions for open/close. Ignored (opens and closes instantly) when the user prefers reduced motion (prefers-reduced-motion)",
 				"dismiss": "Configure dismiss behavior (outside click, escape key)",
 				"onOpen": "Called when the popover opens (uncontrolled mode)",
 				"onClose": "Called when the popover closes (uncontrolled mode)",
@@ -165,7 +165,7 @@
 			"props": {
 				"value": "Currently selected value",
 				"onChange": "Callback when an option is selected",
-				"transition": "Enable CSS transitions for open/close",
+				"transition": "Enable CSS transitions for open/close. Ignored (opens and closes instantly) when the user prefers reduced motion (prefers-reduced-motion)",
 				"dismiss": "Configure dismiss behavior (outside click, escape key)",
 				"onOpen": "Called when the options list opens (uncontrolled mode)",
 				"onClose": "Called when the options list closes (uncontrolled mode)",
@@ -193,11 +193,11 @@
 			"description": "An imperative toast notification system. Place a Toaster container once, then call toast() anywhere to show notifications with auto-dismiss.",
 			"props": {
 				"placement": "Position of the toast container on screen",
-				"animation": "Animation for toast open/close. Pass false to disable",
-				"toasterProps": "All native section element attributes",
-				"toastProps": "All native div element attributes. Receives role=\"status\" and aria-live=\"polite\". Auto-links Toast.Title and Toast.Description via aria-labelledby/aria-describedby, so include both.",
-				"titleProps": "All native div element attributes. Linked to parent Toast via aria-labelledby",
-				"descriptionProps": "All native div element attributes. Linked to parent Toast via aria-describedby",
+				"animation": "Animation for toast open/close. Pass false to disable. Skipped (including a custom animation) when the user prefers reduced motion (prefers-reduced-motion)",
+				"toasterProps": "All native section element attributes. The container is a live region (aria-live=\"polite\" by default; pass aria-live to change it, e.g. \"assertive\" or \"off\"). Mount Toaster before showing toasts so screen readers announce them",
+				"toastProps": "All native div element attributes. No longer adds role or aria-live: the Toaster container is the live region and announces the toast's text",
+				"titleProps": "All native div element attributes. Must be inside Toast",
+				"descriptionProps": "All native div element attributes. Must be inside Toast",
 				"fnContent": "Toast content to display (ReactNode)",
 				"fnTimeout": "Auto-dismiss time in milliseconds. Pauses while a toast is hovered or has focus inside",
 				"fnReturns": "The toast id. Pass it to toast.dismiss(id) to close this toast",
@@ -249,7 +249,7 @@
 				"shift": "Options for shifting along the axis to stay within the viewport",
 				"delay": "Hover open/close delay in ms or a { open, close } object",
 				"children": "Tooltip.Trigger and Tooltip.Content sub-components",
-				"transition": "Enable CSS transitions for open/close",
+				"transition": "Enable CSS transitions for open/close. Ignored (opens and closes instantly) when the user prefers reduced motion (prefers-reduced-motion)",
 				"dismiss": "Configure dismiss behavior (outside click, escape key)",
 				"onOpen": "Called when the tooltip opens (uncontrolled mode)",
 				"onClose": "Called when the tooltip closes (uncontrolled mode)",

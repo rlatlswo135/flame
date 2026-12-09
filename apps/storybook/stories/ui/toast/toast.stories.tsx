@@ -19,7 +19,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					"Imperative toast notification system. Call `toast()` to show a notification; it returns the toast id. Call `toast.dismiss(id?)` to close one toast or all. Use `Toast` compound components (`Toast.Title`, `Toast.Description`, `Toast.Closer`) for structured, accessible content. Auto-dismiss pauses for all toasts while the mouse is over a toast or focus is inside one, and resumes from the remaining time.",
+					"Imperative toast notification system. Call `toast()` to show a notification; it returns the toast id. Call `toast.dismiss(id?)` to close one toast or all. `Toaster` is the live region (`aria-live=\"polite\"` by default; pass `aria-live` to change it) and must be mounted before showing toasts so screen readers announce them. `Toast` no longer adds `role` or `aria-live`; its text is announced by the container. Use `Toast` compound components (`Toast.Title`, `Toast.Description`, `Toast.Closer`) for structured content. Respects `prefers-reduced-motion`: enter/exit `animation` (including a custom one) is skipped. Auto-dismiss pauses for all toasts while the mouse is over a toast or focus is inside one, and resumes from the remaining time.",
 			},
 		},
 	},
@@ -51,7 +51,7 @@ export const Compound: Story = {
 		docs: {
 			description: {
 				story:
-					"Use `Toast.Title` and `Toast.Description` for accessible structured content with `aria-labelledby` and `aria-describedby`.",
+					"Use `Toast.Title` and `Toast.Description` for structured content. The `Toaster` live region announces their text.",
 			},
 			source: {
 				code: `

@@ -11,7 +11,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					"A hover-triggered floating label built on `@floating-ui/react` (peer dependency). Supports hover/focus interactions, placement, flip/shift/offset middleware, and open delay. Use function children on `Tooltip.Content` for full custom rendering. See [Floating UI docs](https://floating-ui.com) for positioning options.",
+					"A hover-triggered floating label built on `@floating-ui/react` (peer dependency). Supports hover/focus interactions, placement, flip/shift/offset middleware, and open delay. `transition` respects `prefers-reduced-motion`: when the user prefers reduced motion, it is skipped and the tooltip opens and closes instantly. Use function children on `Tooltip.Content` for full custom rendering. See [Floating UI docs](https://floating-ui.com) for positioning options.",
 			},
 		},
 	},

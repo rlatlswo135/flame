@@ -19,7 +19,7 @@ const meta = {
 		transition: {
 			control: "boolean",
 			description:
-				"Enable transition. Pass `true` for default fade or `UseTransitionStylesProps` for custom.",
+				"Enable transition. Pass `true` for default fade or `UseTransitionStylesProps` for custom. Respects `prefers-reduced-motion`: when the user prefers reduced motion, the transition is skipped and it opens and closes instantly.",
 			table: {
 				type: { summary: "boolean | UseTransitionStylesProps" },
 				defaultValue: { summary: "false" },

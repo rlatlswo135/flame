@@ -11,7 +11,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					"A headless accordion with single and multi expand modes. Trigger receives `aria-controls` pointing to the Content `id`, and Content renders as a `<section>` element.",
+					"A headless accordion with single and multi expand modes. Trigger receives `aria-controls` pointing to the Content `id`, and Content renders as a `<section>` element. Respects `prefers-reduced-motion`: when the user prefers reduced motion, Content expands and collapses without transition.",
 			},
 		},
 	},
