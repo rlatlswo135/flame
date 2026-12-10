@@ -17,6 +17,7 @@ import {
 	useFocus,
 	useHover,
 	useInteractions,
+	useMergeRefs,
 	useRole,
 	useTransitionStyles,
 } from "@floating-ui/react";
@@ -25,10 +26,12 @@ import {
 	type CSSProperties,
 	type ElementType,
 	type ReactElement,
+	type Ref,
 	useMemo,
 	useState,
 } from "react";
-import type { FnChildren, Merge } from "@/core/types";
+import type { Dict, FnChildren, Merge } from "@/core/types";
+import { pickHandlers } from "@/core/utils";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import type { OptionalPortalProps } from "@/primitives/optional-portal";
 
@@ -81,6 +84,24 @@ export type FloatingContentProps<El extends ElementType> = Merge<
 
 export type FloatingTriggerProps = {
 	children: ReactElement;
+};
+
+// 자식의 핸들러와 ref를 라이브러리 것과 합쳐 Trigger 자식에 줄 props를 만든다.
+// 핸들러가 아닌 자식 props는 userProps로 넘기지 않는다: mergeProps에서 자식 값이 이겨 aria 상태와 어긋난다.
+export const useFloatingTriggerProps = (
+	children: ReactElement,
+	{
+		baseTriggerProps,
+		interactions,
+	}: Pick<FloatingBaseReturn, "baseTriggerProps" | "interactions">,
+) => {
+	const childProps = children.props as Dict & { ref?: Ref<Element> };
+	const ref = useMergeRefs([baseTriggerProps.ref, childProps.ref]);
+
+	return interactions.getReferenceProps({
+		...pickHandlers(childProps),
+		ref,
+	});
 };
 
 export const useFloatingBase = ({

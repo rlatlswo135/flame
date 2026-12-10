@@ -14,6 +14,16 @@ type Handler = (...args: unknown[]) => void;
 const isHandler = (key: string, value: unknown): value is Handler =>
 	/^on[A-Z]/.test(key) && typeof value === "function";
 
+export const pickHandlers = (props: Dict) => {
+	const handlers: Record<string, Handler> = {};
+
+	for (const [key, value] of Object.entries(props)) {
+		if (isHandler(key, value)) handlers[key] = value;
+	}
+
+	return handlers;
+};
+
 // 자식에 같은 이름의 핸들러가 있으면 자식 것을 먼저 부르고 라이브러리 것을 잇는다.
 // 핸들러가 아닌 props(aria-* 등)는 상태를 나타내므로 라이브러리 값이 이긴다.
 const withChildHandlers = <T extends Dict>(childProps: Dict, props: T): T => {

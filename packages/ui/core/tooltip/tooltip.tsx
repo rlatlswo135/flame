@@ -23,6 +23,7 @@ import {
 	type FloatingBaseProps,
 	type FloatingTriggerProps,
 	useFloatingBase,
+	useFloatingTriggerProps,
 } from "@/hooks/use-floating-base";
 import { TooltipContext } from "./context";
 
@@ -68,12 +69,10 @@ const TooltipRoot = ({
 export type TooltipTriggerProps = FloatingTriggerProps;
 
 const Trigger = ({ children }: TooltipTriggerProps) => {
-	const { baseTriggerProps, interactions } = useCtx(TooltipContext);
+	const ctx = useCtx(TooltipContext);
+	const triggerProps = useFloatingTriggerProps(children, ctx);
 
-	return cloneElement(
-		children,
-		interactions.getReferenceProps(baseTriggerProps),
-	);
+	return cloneElement(children, triggerProps);
 };
 
 export type TooltipContentProps = ElementFnChildren<{

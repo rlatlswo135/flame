@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { createRef } from "react";
 import { Tooltip, type TooltipRootProps } from "./tooltip";
 
 const TOOLTIP_TEXT = "툴팁 내용";
@@ -90,6 +91,30 @@ describe("Tooltip", () => {
 
 			await user.unhover(trigger);
 			await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+		});
+	});
+
+	describe("Trigger 자식에 준 핸들러와 ref", () => {
+		it("자식 onFocus가 호출되고, 툴팁이 보이며, ref가 그 요소를 가리킨다", async () => {
+			const user = userEvent.setup();
+			const onFocus = vi.fn();
+			const ref = createRef<HTMLButtonElement>();
+			render(
+				<Tooltip>
+					<Tooltip.Trigger>
+						<button type="button" onFocus={onFocus} ref={ref}>
+							트리거
+						</button>
+					</Tooltip.Trigger>
+					<Tooltip.Content>
+						<span>{TOOLTIP_TEXT}</span>
+					</Tooltip.Content>
+				</Tooltip>,
+			);
+			await user.tab();
+			expect(onFocus).toHaveBeenCalled();
+			expect(await screen.findByText(TOOLTIP_TEXT)).toBeInTheDocument();
+			expect(ref.current).toBe(screen.getByText("트리거"));
 		});
 	});
 });

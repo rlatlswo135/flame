@@ -8,6 +8,7 @@ import {
 	type FloatingContentProps,
 	type FloatingTriggerProps,
 	useFloatingBase,
+	useFloatingTriggerProps,
 } from "@/hooks/use-floating-base";
 import { OptionalPortal } from "@/primitives/optional-portal";
 import { PopoverContext } from "./context";
@@ -24,9 +25,8 @@ const PopoverRoot = ({
 export type PopoverTriggerProps = FloatingTriggerProps;
 
 const Trigger = ({ children }: PopoverTriggerProps) => {
-	const { baseTriggerProps, interactions } = useCtx(PopoverContext);
-
-	const triggerProps = interactions.getReferenceProps(baseTriggerProps);
+	const ctx = useCtx(PopoverContext);
+	const triggerProps = useFloatingTriggerProps(children, ctx);
 
 	return cloneElement(children, triggerProps);
 };

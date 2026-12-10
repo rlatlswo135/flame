@@ -1,5 +1,6 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { Select } from "./select";
 
 const renderSelect = (props?: Partial<Parameters<typeof Select>[0]>) => {
@@ -375,6 +376,60 @@ describe("Select", () => {
 
 			expect(screen.getByText("선택")).toHaveFocus();
 			expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+		});
+	});
+
+	describe("Trigger 자식에 준 핸들러와 ref", () => {
+		const SelectWithChildRef = ({
+			onKeyDown,
+			onRef,
+		}: {
+			onKeyDown: () => void;
+			onRef: (el: HTMLButtonElement | null) => void;
+		}) => {
+			const [, setTick] = useState(0);
+
+			return (
+				<>
+					<button type="button" onClick={() => setTick((t) => t + 1)}>
+						리렌더
+					</button>
+					<Select value="" onChange={vi.fn()}>
+						<Select.Trigger>
+							<button
+								type="button"
+								onKeyDown={onKeyDown}
+								ref={(el) => onRef(el)}
+							>
+								선택
+							</button>
+						</Select.Trigger>
+						<Select.Options data-testid="options">
+							<Select.Option value="apple">사과</Select.Option>
+							<Select.Option value="banana">바나나</Select.Option>
+						</Select.Options>
+					</Select>
+				</>
+			);
+		};
+
+		it("자식 onKeyDown이 호출되고, ArrowDown으로 목록이 열리며, 인라인 callback ref가 리렌더 뒤에도 그 요소를 받는다", async () => {
+			const user = userEvent.setup();
+			const onKeyDown = vi.fn();
+			const onRef = vi.fn();
+			render(<SelectWithChildRef onKeyDown={onKeyDown} onRef={onRef} />);
+			const trigger = screen.getByText("선택");
+
+			trigger.focus();
+			await user.keyboard("{ArrowDown}");
+			expect(onKeyDown).toHaveBeenCalled();
+			expect(screen.getByTestId("options")).toBeInTheDocument();
+			expect(onRef).toHaveBeenLastCalledWith(trigger);
+
+			// 부모 리렌더: 인라인 callback ref가 새로 만들어져도 목록은 열린 채다.
+			fireEvent.click(screen.getByText("리렌더"));
+			expect(screen.getByTestId("options")).toBeInTheDocument();
+			expect(onRef).toHaveBeenLastCalledWith(trigger);
 		});
 	});
 });

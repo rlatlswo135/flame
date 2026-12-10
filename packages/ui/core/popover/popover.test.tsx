@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { createRef } from "react";
 import { Popover } from "./popover";
 
 const renderPopover = (props?: Parameters<typeof Popover>[0]) => {
@@ -193,6 +194,30 @@ describe("Popover", () => {
 			const { user } = renderPopover();
 			await user.click(screen.getByText("트리거"));
 			await waitFor(() => expect(screen.getByTestId("content")).toHaveFocus());
+		});
+	});
+
+	describe("Trigger 자식에 준 핸들러와 ref", () => {
+		it("자식 onClick이 한 번 호출되고, 팝오버가 열리며, ref가 그 버튼을 가리킨다", async () => {
+			const user = userEvent.setup();
+			const onClick = vi.fn();
+			const ref = createRef<HTMLButtonElement>();
+			render(
+				<Popover>
+					<Popover.Trigger>
+						<button type="button" onClick={onClick} ref={ref}>
+							트리거
+						</button>
+					</Popover.Trigger>
+					<Popover.Content data-testid="content">
+						<p>콘텐츠</p>
+					</Popover.Content>
+				</Popover>,
+			);
+			await user.click(screen.getByText("트리거"));
+			expect(onClick).toHaveBeenCalledTimes(1);
+			expect(screen.getByTestId("content")).toBeInTheDocument();
+			expect(ref.current).toBe(screen.getByText("트리거"));
 		});
 	});
 });

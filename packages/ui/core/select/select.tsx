@@ -28,6 +28,7 @@ import {
 	type FloatingContentProps,
 	type FloatingTriggerProps,
 	useFloatingBase,
+	useFloatingTriggerProps,
 } from "@/hooks/use-floating-base";
 import { useResolvedId } from "@/hooks/use-resolved-id";
 import { OptionalPortal } from "@/primitives/optional-portal";
@@ -142,9 +143,10 @@ const SelectRoot = ({
 export type SelectTriggerProps = FloatingTriggerProps;
 
 const Trigger = ({ children }: SelectTriggerProps) => {
-	const { baseTriggerProps, interactions, labelId } = useCtx(SelectContext);
+	const ctx = useCtx(SelectContext);
+	const { labelId } = ctx;
 
-	const triggerProps = interactions.getReferenceProps(baseTriggerProps);
+	const triggerProps = useFloatingTriggerProps(children, ctx);
 
 	// 소비자가 Trigger에 직접 준 이름이 있으면 그것을 우선한다.
 	const shouldNameByLabel =
