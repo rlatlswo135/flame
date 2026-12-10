@@ -1,11 +1,11 @@
 {
-  "story": "S007",
-  "story_hash": "8dddf1c77b90fe1e86a4300fb9063f2cc20b39680c40e450bc70db6b492599dd",
+  "story": "S008",
+  "story_hash": "1e0dffbf9fa3bad1861f64961081808727ec657d75b415f181baec1cd8469640",
   "phase": "done",
-  "note": "사용자 완료 확인: qa 조건 1~9 관찰 PASS·지적 0건(검증 도구 무결성 재확인 거절로 blocked), ui vitest 188 통과, ui·storybook tsc·docs build 통과",
+  "note": "자동 완료: 반영 없음(qa 지적 0건, 조건 1·5·9·10 PASS) · vitest 202·tsc·biome·build 통과",
   "completion": {
-    "message_id": "20261209T092623288000Z-2dfee6850924",
+    "message_id": "20261210T061533222000Z-1b3167930d0e",
     "consolidation_required": true
   },
-  "updated": "2026-12-09T09:26:23.289Z"
+  "updated": "2026-12-10T06:15:33.223Z"
 }
