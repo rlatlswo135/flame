@@ -1,4 +1,5 @@
 import { Popover } from "flame-ui";
+import { useRef, useState } from "react";
 
 export const FullCustomExample = () => {
 	return (
@@ -49,3 +50,30 @@ export const FocusNonModalExample = () => <FocusExample />;
 export const FocusModalExample = () => <FocusExample modal />;
 
 export const FocusPortalExample = () => <FocusExample portal />;
+
+export const ChildHandlerAndRefExample = () => {
+	const [clickCount, setClickCount] = useState(0);
+	const triggerRef = useRef<HTMLButtonElement>(null);
+
+	const handleTriggerClick = () => setClickCount((c) => c + 1);
+	const handleFocusTrigger = () => triggerRef.current?.focus();
+
+	return (
+		<div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+			<Popover>
+				<Popover.Trigger>
+					<button type="button" onClick={handleTriggerClick} ref={triggerRef}>
+						open popover
+					</button>
+				</Popover.Trigger>
+				<Popover.Content>
+					<p>Popover content</p>
+				</Popover.Content>
+			</Popover>
+			<button type="button" onClick={handleFocusTrigger}>
+				Trigger에 포커스
+			</button>
+			<output>클릭 횟수: {clickCount}</output>
+		</div>
+	);
+};

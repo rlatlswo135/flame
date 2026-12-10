@@ -1,6 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Dialog } from "flame-ui";
-import { KeepMountedExample } from "./dialog.examples";
+import {
+	ChildHandlerAndRefExample,
+	KeepMountedExample,
+} from "./dialog.examples";
 
 type Story = StoryObj<typeof meta>;
 
@@ -172,6 +175,34 @@ export const CustomControls: Story = {
 			</Dialog.Content>
 		</Dialog>
 	),
+};
+
+export const ChildHandlerAndRef: Story = {
+	parameters: {
+		docs: {
+			description: {
+				story:
+					"`onClick` and `ref` on the Trigger's child element are kept: the child handler runs before the dialog opens, and the ref points to the button. Click the trigger to increase the count, and use the focus button to move focus to the trigger through the ref.",
+			},
+			source: {
+				code: `
+<Dialog>
+  <Dialog.Trigger>
+    <button type="button" onClick={handleTriggerClick} ref={triggerRef}>
+      open dialog
+    </button>
+  </Dialog.Trigger>
+  <Dialog.Content>
+    <Dialog.Title>Child handler and ref</Dialog.Title>
+    <Dialog.Closer>
+      <button type="button">close dialog</button>
+    </Dialog.Closer>
+  </Dialog.Content>
+</Dialog>`,
+			},
+		},
+	},
+	render: () => <ChildHandlerAndRefExample />,
 };
 
 export default meta;

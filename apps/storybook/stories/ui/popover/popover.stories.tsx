@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Popover } from "flame-ui";
 import {
+	ChildHandlerAndRefExample,
 	FocusModalExample,
 	FocusNonModalExample,
 	FocusPortalExample,
@@ -252,6 +253,31 @@ export const FocusPortal: Story = {
 		},
 	},
 	render: () => <FocusPortalExample />,
+};
+
+export const ChildHandlerAndRef: Story = {
+	parameters: {
+		docs: {
+			description: {
+				story:
+					"`onClick` and `ref` on the Trigger's child element are kept alongside Floating UI's own handlers and reference ref, so the popover still opens next to the trigger. Click the trigger to increase the count, and use the focus button to move focus to the trigger through the ref.",
+			},
+			source: {
+				code: `
+<Popover>
+  <Popover.Trigger>
+    <button type="button" onClick={handleTriggerClick} ref={triggerRef}>
+      open popover
+    </button>
+  </Popover.Trigger>
+  <Popover.Content>
+    <p>Popover content</p>
+  </Popover.Content>
+</Popover>`,
+			},
+		},
+	},
+	render: () => <ChildHandlerAndRefExample />,
 };
 
 export default meta;
