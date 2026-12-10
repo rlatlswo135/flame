@@ -163,6 +163,51 @@ describe("Drawer", () => {
 		});
 	});
 
+	describe("자식에 준 핸들러", () => {
+		it("Trigger 자식의 onClick이 한 번 호출되고 드로어도 열린다", async () => {
+			const user = userEvent.setup();
+			const onClick = vi.fn();
+			render(
+				<Drawer>
+					<Drawer.Trigger>
+						<button type="button" onClick={onClick}>
+							열기
+						</button>
+					</Drawer.Trigger>
+					<Drawer.Content data-testid="drawer">
+						<p>드로어 내용</p>
+					</Drawer.Content>
+				</Drawer>,
+			);
+			await user.click(screen.getByText("열기"));
+			expect(onClick).toHaveBeenCalledTimes(1);
+			expect(screen.getByTestId("drawer").hasAttribute("open")).toBe(true);
+		});
+
+		it("Closer 자식의 onClick이 한 번 호출되고 드로어도 닫힌다", async () => {
+			const user = userEvent.setup();
+			const onClick = vi.fn();
+			render(
+				<Drawer>
+					<Drawer.Trigger>
+						<button type="button">열기</button>
+					</Drawer.Trigger>
+					<Drawer.Content data-testid="drawer">
+						<Drawer.Closer>
+							<button type="button" onClick={onClick}>
+								닫기
+							</button>
+						</Drawer.Closer>
+					</Drawer.Content>
+				</Drawer>,
+			);
+			await user.click(screen.getByText("열기"));
+			await user.click(screen.getByText("닫기"));
+			expect(onClick).toHaveBeenCalledTimes(1);
+			expect(screen.getByTestId("drawer").hasAttribute("open")).toBe(false);
+		});
+	});
+
 	describe("콜백", () => {
 		it("열릴 때 onOpen이 호출된다", async () => {
 			const onOpen = vi.fn();

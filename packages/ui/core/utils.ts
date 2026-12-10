@@ -9,6 +9,32 @@ export const objectAssign = <
 	source: U,
 ) => Object.assign(root, source) as T & U;
 
+type Handler = (...args: unknown[]) => void;
+
+const isHandler = (key: string, value: unknown): value is Handler =>
+	/^on[A-Z]/.test(key) && typeof value === "function";
+
+// 자식에 같은 이름의 핸들러가 있으면 자식 것을 먼저 부르고 라이브러리 것을 잇는다.
+// 핸들러가 아닌 props(aria-* 등)는 상태를 나타내므로 라이브러리 값이 이긴다.
+const withChildHandlers = <T extends Dict>(childProps: Dict, props: T): T => {
+	const merged: Dict = { ...props };
+
+	for (const [key, libraryValue] of Object.entries(props)) {
+		const childValue = childProps[key];
+		const shouldCompose =
+			isHandler(key, libraryValue) && isHandler(key, childValue);
+
+		if (!shouldCompose) continue;
+
+		merged[key] = (...args: unknown[]) => {
+			childValue(...args);
+			libraryValue(...args);
+		};
+	}
+
+	return merged as T;
+};
+
 export const cloneSingleElement = <T extends Dict>(
 	element: ReactElement,
 	props: T,
@@ -20,7 +46,10 @@ export const cloneSingleElement = <T extends Dict>(
 		return element;
 	}
 
-	return cloneElement(element, props) as ReactElement<T>;
+	return cloneElement(
+		element,
+		withChildHandlers(element.props as Dict, props),
+	) as ReactElement<T>;
 };
 
 export const cn = (...classes: (string | undefined | null | false)[]) => {

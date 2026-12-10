@@ -334,6 +334,28 @@ describe("Toast", () => {
 			expect(screen.queryByText("본문")).not.toBeInTheDocument();
 		});
 
+		it("Closer 자식의 onClick이 한 번 호출되고 토스트도 닫힌다", async () => {
+			const { user } = renderToaster();
+			const onClick = vi.fn();
+			act(() => {
+				toast(
+					<Toast>
+						<Toast.Title>저장됨</Toast.Title>
+						<Toast.Closer>
+							<button type="button" onClick={onClick}>
+								닫기
+							</button>
+						</Toast.Closer>
+					</Toast>,
+					{ timeout: 60000 },
+				);
+			});
+
+			await user.click(screen.getByRole("button", { name: "닫기" }));
+			expect(onClick).toHaveBeenCalledTimes(1);
+			expect(screen.queryByText("저장됨")).not.toBeInTheDocument();
+		});
+
 		it("Closer가 있어도 timeout이 지나면 사라진다", () => {
 			renderToaster();
 			act(() => {

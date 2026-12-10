@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState } from "react";
+import { createRef, useState } from "react";
 import { Dialog } from "./dialog";
 
 const renderDialog = (props?: Parameters<typeof Dialog>[0]) => {
@@ -254,6 +254,68 @@ describe("Dialog", () => {
 			expect(screen.getByTestId("dialog").hasAttribute("aria-labelledby")).toBe(
 				false,
 			);
+		});
+	});
+
+	describe("자식에 준 핸들러와 ref", () => {
+		it("Trigger 자식의 onClick이 한 번 호출되고 다이얼로그도 열린다", async () => {
+			const user = userEvent.setup();
+			const onClick = vi.fn();
+			render(
+				<Dialog>
+					<Dialog.Trigger>
+						<button type="button" onClick={onClick}>
+							열기
+						</button>
+					</Dialog.Trigger>
+					<Dialog.Content data-testid="dialog">
+						<p>다이얼로그 내용</p>
+					</Dialog.Content>
+				</Dialog>,
+			);
+			await user.click(screen.getByText("열기"));
+			expect(onClick).toHaveBeenCalledTimes(1);
+			expect(screen.getByTestId("dialog").hasAttribute("open")).toBe(true);
+		});
+
+		it("Closer 자식의 onClick이 한 번 호출되고 다이얼로그도 닫힌다", async () => {
+			const user = userEvent.setup();
+			const onClick = vi.fn();
+			render(
+				<Dialog>
+					<Dialog.Trigger>
+						<button type="button">열기</button>
+					</Dialog.Trigger>
+					<Dialog.Content data-testid="dialog">
+						<Dialog.Closer>
+							<button type="button" onClick={onClick}>
+								닫기
+							</button>
+						</Dialog.Closer>
+					</Dialog.Content>
+				</Dialog>,
+			);
+			await user.click(screen.getByText("열기"));
+			await user.click(screen.getByText("닫기"));
+			expect(onClick).toHaveBeenCalledTimes(1);
+			expect(screen.getByTestId("dialog").hasAttribute("open")).toBe(false);
+		});
+
+		it("Trigger 자식의 ref가 자식 DOM 요소를 가리킨다", () => {
+			const ref = createRef<HTMLButtonElement>();
+			render(
+				<Dialog>
+					<Dialog.Trigger>
+						<button type="button" ref={ref}>
+							열기
+						</button>
+					</Dialog.Trigger>
+					<Dialog.Content>
+						<p>다이얼로그 내용</p>
+					</Dialog.Content>
+				</Dialog>,
+			);
+			expect(ref.current).toBe(screen.getByText("열기"));
 		});
 	});
 

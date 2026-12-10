@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { createRef } from "react";
 import { Accordion } from "./accordion";
 
 const renderAccordion = (props?: Parameters<typeof Accordion>[0]) => {
@@ -172,6 +173,52 @@ describe("Accordion", () => {
 				"data-expanded",
 				"true",
 			);
+		});
+	});
+
+	describe("자식에 준 핸들러와 ref", () => {
+		it("Trigger 자식의 onClick이 한 번 호출되고 패널도 펼쳐진다", async () => {
+			const user = userEvent.setup();
+			const onClick = vi.fn();
+			render(
+				<Accordion>
+					<Accordion.Item>
+						<Accordion.Trigger>
+							<button type="button" onClick={onClick}>
+								항목
+							</button>
+						</Accordion.Trigger>
+						<Accordion.Content data-testid="content">
+							<p>내용</p>
+						</Accordion.Content>
+					</Accordion.Item>
+				</Accordion>,
+			);
+			await user.click(screen.getByText("항목"));
+			expect(onClick).toHaveBeenCalledTimes(1);
+			expect(screen.getByTestId("content")).toHaveAttribute(
+				"data-expanded",
+				"true",
+			);
+		});
+
+		it("Trigger 자식의 ref가 자식 DOM 요소를 가리킨다", () => {
+			const ref = createRef<HTMLButtonElement>();
+			render(
+				<Accordion>
+					<Accordion.Item>
+						<Accordion.Trigger>
+							<button type="button" ref={ref}>
+								항목
+							</button>
+						</Accordion.Trigger>
+						<Accordion.Content>
+							<p>내용</p>
+						</Accordion.Content>
+					</Accordion.Item>
+				</Accordion>,
+			);
+			expect(ref.current).toBe(screen.getByText("항목"));
 		});
 	});
 
