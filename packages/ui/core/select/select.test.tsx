@@ -1,9 +1,11 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { Select } from "./select";
+import { Select, type SelectRootProps } from "./select";
 
-const renderSelect = (props?: Partial<Parameters<typeof Select>[0]>) => {
+type ControlledSelectProps = Extract<SelectRootProps, { value: string }>;
+
+const renderSelect = (props?: Partial<ControlledSelectProps>) => {
 	const user = userEvent.setup();
 	const onChange = props?.onChange ?? vi.fn();
 
@@ -759,6 +761,128 @@ describe("Select", () => {
 			expect(screen.getByTestId("options")).toBeInTheDocument();
 		});
 	});
+	describe("값 관리", () => {
+		// 타입 검사(tsc)만 하는 조합. 실행하지 않는다.
+		const propCombinations = () => {
+			const onChange = (_: string) => {};
+			const onOpenChange = (_: boolean) => {};
+			return [
+				<Select value="a" onChange={onChange} key="controlled" />,
+				<Select
+					value="a"
+					onChange={onChange}
+					open
+					onOpenChange={onOpenChange}
+					key="controlled-open"
+				/>,
+				<Select key="uncontrolled" />,
+				<Select defaultValue="a" key="uncontrolled-default" />,
+				<Select
+					defaultValue="a"
+					onChange={onChange}
+					key="uncontrolled-change"
+				/>,
+				<Select
+					defaultValue="a"
+					open
+					onOpenChange={onOpenChange}
+					key="uncontrolled-open"
+				/>,
+				// @ts-expect-error value만 주면 onChange가 없어 바꿀 수 없다
+				<Select value="a" key="value-only" />,
+				// @ts-expect-error value와 defaultValue는 함께 줄 수 없다
+				<Select
+					value="a"
+					defaultValue="b"
+					onChange={onChange}
+					key="value-and-default"
+				/>,
+			];
+		};
+		void propCombinations;
+
+		const isSelected = (name: string) =>
+			screen.getByRole("option", { name }).getAttribute("aria-selected") ===
+			"true";
+
+		const UncontrolledSelect = (props: {
+			defaultValue?: string;
+			onChange?: (value: string) => void;
+		}) => (
+			<Select {...props}>
+				<Select.Trigger>
+					<button type="button">선택</button>
+				</Select.Trigger>
+				<Select.Options data-testid="options">
+					<Select.Option value="apple">사과</Select.Option>
+					<Select.Option value="banana">바나나</Select.Option>
+					<Select.Option value="disabled" disabled>
+						품절
+					</Select.Option>
+					<Select.Option value="cherry">체리</Select.Option>
+				</Select.Options>
+			</Select>
+		);
+
+		it("비제어형은 defaultValue에서 시작하고, 확정할 때만 바뀌며 확정마다 한 번 통지한다", async () => {
+			const user = userEvent.setup();
+			const onChange = vi.fn();
+			const { rerender } = render(
+				<UncontrolledSelect defaultValue="banana" onChange={onChange} />,
+			);
+
+			await user.click(screen.getByText("선택"));
+			expect(isSelected("바나나")).toBe(true);
+
+			// 확정하지 않은 동작: disabled 클릭, Escape
+			await user.click(screen.getByText("품절"));
+			await user.keyboard("{Escape}");
+			expect(onChange).not.toHaveBeenCalled();
+
+			await user.click(screen.getByText("선택"));
+			expect(isSelected("바나나")).toBe(true);
+
+			// 바나나 → (품절 건너뜀) → 체리, Tab으로 확정
+			await user.keyboard("{ArrowDown}{Tab}");
+			expect(onChange).toHaveBeenCalledTimes(1);
+			expect(onChange).toHaveBeenLastCalledWith("cherry");
+
+			// 같은 값 재선택도 확정이다
+			await user.click(screen.getByText("선택"));
+			expect(isSelected("체리")).toBe(true);
+			await user.click(screen.getByText("체리"));
+			expect(onChange).toHaveBeenCalledTimes(2);
+			expect(onChange).toHaveBeenLastCalledWith("cherry");
+
+			// 기본값은 첫 마운트 값으로 고정된다
+			rerender(<UncontrolledSelect defaultValue="apple" onChange={onChange} />);
+			await user.click(screen.getByText("선택"));
+			expect(isSelected("체리")).toBe(true);
+		});
+
+		it("비제어형은 onChange 없이도 선택된다", async () => {
+			const user = userEvent.setup();
+			render(<UncontrolledSelect />);
+
+			await user.click(screen.getByText("선택"));
+			await user.click(screen.getByText("체리"));
+			await user.click(screen.getByText("선택"));
+
+			expect(isSelected("체리")).toBe(true);
+		});
+
+		it("제어형은 부모가 반영하지 않으면 통지만 오고 값은 그대로다", async () => {
+			const { user, onChange } = renderSelect({ value: "banana" });
+
+			await user.click(screen.getByText("선택"));
+			await user.click(screen.getByText("체리"));
+			expect(onChange).toHaveBeenCalledWith("cherry");
+
+			await user.click(screen.getByText("선택"));
+			expect(isSelected("바나나")).toBe(true);
+		});
+	});
+
 	describe("폼 제출(name)", () => {
 		const FormSelect = ({
 			name,

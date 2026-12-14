@@ -23,6 +23,10 @@ import {
 	useState,
 } from "react";
 import type { OmitUnion } from "@/core/types";
+import {
+	type ControllableValueProps,
+	useControllableValue,
+} from "@/hooks/use-controllable-value";
 import { useCtx } from "@/hooks/use-ctx";
 import {
 	type FloatingBaseProps,
@@ -36,20 +40,32 @@ import { useResolvedId } from "@/hooks/use-resolved-id";
 import { OptionalPortal } from "@/primitives/optional-portal";
 import { SelectContext } from "./context";
 
-export type SelectRootProps = {
-	value: string;
-	onChange: (value: string) => void;
-	/** 주면 현재 value가 이 이름으로 감싼 <form>의 제출 값에 실린다. */
+/**
+ * 값은 제어형(`value` + `onChange`)이나 비제어형(`defaultValue`, 생략 시 `''`) 중 하나로 쓴다.
+ * 규칙은 `useControllableValue`를 따른다.
+ */
+export type SelectRootProps = ControllableValueProps<string> & {
+	/** 주면 현재 값이 이 이름으로 감싼 <form>의 제출 값에 실린다. */
 	name?: string;
 } & OmitUnion<FloatingBaseProps, "click" | "hover">;
 
 const SelectRoot = ({
-	value,
+	value: valueProp,
+	defaultValue,
 	name,
 	children,
-	onChange,
+	onChange: onChangeProp,
 	...props
 }: PropsWithChildren<SelectRootProps>) => {
+	const [value, onChange] = useControllableValue(
+		{
+			value: valueProp,
+			defaultValue,
+			onChange: onChangeProp,
+		} as ControllableValueProps<string>,
+		"",
+	);
+
 	// role "select": Trigger는 combobox(aria-haspopup="listbox"), Options는 listbox, Option은 option이 된다.
 	const base = useFloatingBase({
 		click: { enabled: true },
