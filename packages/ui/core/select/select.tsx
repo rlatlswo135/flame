@@ -1,6 +1,7 @@
 "use client";
 
 import {
+	type ElementProps,
 	FloatingFocusManager,
 	FloatingList,
 	type UseInteractionsReturn,
@@ -96,7 +97,24 @@ const SelectRoot = ({
 		onMatch: setActiveIndex,
 	});
 
-	const list = useInteractions([listNavigation, typeahead]);
+	// 열린 목록에서 Tab/Shift+Tab: 닫고 Trigger로 포커스를 옮겨 둔다. 기본 동작은 막지 않으므로
+	// 브라우저가 Trigger 기준으로 다음/이전 요소로 보낸다(portal이어도 같다).
+	// 가리키던 옵션의 선택은 이벤트가 먼저 지나가는 Option이 한다.
+	const tabOut = useMemo<ElementProps>(
+		() => ({
+			floating: {
+				onKeyDown: (event) => {
+					if (event.key !== "Tab") return;
+
+					focusTrigger(context.elements.domReference);
+					context.onOpenChange(false, event.nativeEvent);
+				},
+			},
+		}),
+		[context],
+	);
+
+	const list = useInteractions([listNavigation, typeahead, tabOut]);
 
 	// Select.Label이 마운트돼 있으면 그 id. Trigger와 listbox의 이름으로 쓴다.
 	const [labelId, setLabelId] = useState<string | null>(null);
@@ -214,10 +232,8 @@ const useReturnFocusOnClose = (
 				activeElement === null || activeElement === document.body;
 			const isFocusInsideList =
 				refs.floating.current?.contains(activeElement) ?? false;
-			const canReturnFocus =
-				trigger instanceof HTMLElement && trigger.isConnected;
 
-			if (canReturnFocus && (isFocusLost || isFocusInsideList)) trigger.focus();
+			if (isFocusLost || isFocusInsideList) focusTrigger(trigger);
 		};
 	}, [enabled, open, refs]);
 };
@@ -251,7 +267,9 @@ const Options = ({ children, portal, ...props }: SelectOptionsProps) => {
 
 	return (
 		<OptionalPortal portal={portal}>
-			<FloatingFocusManager context={floating.context} modal>
+			{/* 비모달: Tab으로 목록을 벗어날 수 있어야 한다. modal은 Trigger 바로 뒤에 포커스 가드를 둬서
+			    transition으로 닫히는 동안 Tab이 다시 목록으로 끌려 들어간다. */}
+			<FloatingFocusManager context={floating.context} modal={false}>
 				<div {...interactions.getFloatingProps(props)} {...baseContentProps}>
 					<FloatingList elementsRef={elementsRef} labelsRef={labelsRef}>
 						{children}
@@ -297,9 +315,13 @@ const Option = ({
 		if (isSelected && isRegistered) registerSelected(value, index);
 	}, [isSelected, isRegistered, index, value, registerSelected]);
 
-	const select = () => {
+	const choose = () => {
 		if (isRegistered) registerSelected(value, index);
 		onChange(value);
+	};
+
+	const select = () => {
+		choose();
 		floating.context.onOpenChange(false);
 	};
 
@@ -318,6 +340,10 @@ const Option = ({
 
 		// Space는 keyup에서 선택한다(네이티브 button과 동일). 여기선 페이지 스크롤만 막는다.
 		if (event.key === " ") event.preventDefault();
+
+		// Tab은 고르기만 한다. 닫기와 포커스 이동은 목록(Root의 tabOut)이 이어서 한다.
+		const isTabOnActive = event.key === "Tab" && isActive;
+		if (isTabOnActive) choose();
 	};
 
 	const handleKeyUp = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -369,8 +395,8 @@ const hasOwnName = (props?: NameProps) =>
 	props?.["aria-label"] != null || props?.["aria-labelledby"] != null;
 
 /**
- * listbox는 Trigger의 이름을 물려받는다. (열려 있는 동안 Trigger는 접근성 트리에서 숨겨지므로
- * listbox가 스스로 "무엇을 고르는 목록인지" 말할 수 있어야 한다.)
+ * listbox는 Trigger의 이름을 물려받는다. (포커스가 옵션으로 들어가면 스크린리더는 Trigger가 아니라
+ * listbox를 읽으므로, listbox가 스스로 "무엇을 고르는 목록인지" 말할 수 있어야 한다.)
  */
 const getInheritedName = (
 	trigger: Element | null,
@@ -385,4 +411,10 @@ const getInheritedName = (
 	if (label) return { "aria-label": label };
 
 	return {};
+};
+
+const focusTrigger = (trigger: Element | null) => {
+	// 열려 있는 동안 Trigger가 언마운트됐을 수 있다.
+	const canFocus = trigger instanceof HTMLElement && trigger.isConnected;
+	if (canFocus) trigger.focus({ preventScroll: true });
 };

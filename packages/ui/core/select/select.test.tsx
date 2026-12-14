@@ -523,4 +523,120 @@ describe("Select", () => {
 			await waitFor(() => expect(screen.getByText("사과")).toHaveFocus());
 		});
 	});
+	describe("Tab으로 고르고 넘어가기", () => {
+		type Variant = "default" | "renderFunction" | "portal" | "transition";
+
+		const OPTIONS = (
+			<>
+				<Select.Option value="apple">사과</Select.Option>
+				<Select.Option value="banana">바나나</Select.Option>
+				<Select.Option value="cherry">체리</Select.Option>
+			</>
+		);
+
+		const renderTabOrder = (variant: Variant) => {
+			const user = userEvent.setup();
+			const onChange = vi.fn();
+
+			const options =
+				variant === "renderFunction" ? (
+					<Select.Options>
+						{({ floating, interactions }) => (
+							<ul
+								ref={floating.refs.setFloating}
+								style={floating.floatingStyles}
+								{...interactions.getFloatingProps()}
+							>
+								{OPTIONS}
+							</ul>
+						)}
+					</Select.Options>
+				) : (
+					<Select.Options portal={variant === "portal"}>
+						{OPTIONS}
+					</Select.Options>
+				);
+
+			render(
+				<>
+					<button type="button">앞</button>
+					<Select
+						value=""
+						onChange={onChange}
+						transition={variant === "transition"}
+					>
+						<Select.Trigger>
+							<button type="button">선택</button>
+						</Select.Trigger>
+						{options}
+					</Select>
+					<button type="button">뒤</button>
+				</>,
+			);
+
+			return { user, onChange, trigger: screen.getByText("선택") };
+		};
+
+		// user-event의 Tab은 keydown을 받은 요소 기준으로 다음 요소를 계산해, 핸들러가 옮긴 포커스를
+		// 반영하지 못한다. 그래서 keydown만 보내고 "기본 동작을 막지 않았고, 그 순간 포커스가 Trigger에
+		// 있다"를 확인한다. 브라우저는 이 상태에서 Trigger의 다음/이전 요소로 포커스를 보낸다.
+		const pressTab = (shiftKey = false) =>
+			fireEvent.keyDown(document.activeElement as Element, {
+				key: "Tab",
+				shiftKey,
+			});
+
+		describe.each<Variant>([
+			"default",
+			"renderFunction",
+			"portal",
+			"transition",
+		])("%s", (variant) => {
+			it("ArrowDown으로 가리킨 옵션을 Tab이 선택하고, 닫은 뒤 Trigger 기준으로 넘긴다", async () => {
+				const { user, onChange, trigger } = renderTabOrder(variant);
+				await user.click(trigger);
+				await waitFor(() => expect(screen.getByText("사과")).toHaveFocus());
+				await user.keyboard("{ArrowDown}");
+
+				const isDefaultAllowed = pressTab();
+
+				expect(isDefaultAllowed).toBe(true);
+				expect(onChange).toHaveBeenCalledExactlyOnceWith("banana");
+				expect(trigger).toHaveAttribute("aria-expanded", "false");
+				expect(trigger).toHaveFocus();
+			});
+
+			it("Shift+Tab도 가리킨 옵션을 선택하고, 닫은 뒤 Trigger 기준으로 넘긴다", async () => {
+				const { user, onChange, trigger } = renderTabOrder(variant);
+				await user.click(trigger);
+				await waitFor(() => expect(screen.getByText("사과")).toHaveFocus());
+				await user.keyboard("{ArrowDown}");
+
+				const isDefaultAllowed = pressTab(true);
+
+				expect(isDefaultAllowed).toBe(true);
+				expect(onChange).toHaveBeenCalledExactlyOnceWith("banana");
+				expect(trigger).toHaveAttribute("aria-expanded", "false");
+				expect(trigger).toHaveFocus();
+			});
+
+			it("가리키는 옵션이 없으면 Tab은 선택 없이 닫고 넘긴다", async () => {
+				const { user, onChange, trigger } = renderTabOrder(variant);
+				await user.click(trigger);
+				await user.hover(screen.getByText("바나나"));
+				await user.unhover(screen.getByText("바나나"));
+				expect(screen.getByText("바나나")).toHaveAttribute(
+					"data-active",
+					"false",
+				);
+
+				const isDefaultAllowed = pressTab();
+
+				expect(isDefaultAllowed).toBe(true);
+				expect(onChange).not.toHaveBeenCalled();
+				expect(trigger).toHaveAttribute("aria-expanded", "false");
+				expect(trigger).toHaveFocus();
+			});
+		});
+	});
 });
