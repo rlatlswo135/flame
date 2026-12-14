@@ -759,4 +759,62 @@ describe("Select", () => {
 			expect(screen.getByTestId("options")).toBeInTheDocument();
 		});
 	});
+	describe("폼 제출(name)", () => {
+		const FormSelect = ({
+			name,
+			onSubmit,
+		}: {
+			name?: string;
+			onSubmit: (data: FormData) => void;
+		}) => {
+			const [value, setValue] = useState("banana");
+
+			const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+				event.preventDefault();
+				onSubmit(new FormData(event.currentTarget));
+			};
+
+			return (
+				<form onSubmit={handleSubmit}>
+					<Select name={name} value={value} onChange={setValue}>
+						<Select.Trigger>
+							<button type="button">선택</button>
+						</Select.Trigger>
+						<Select.Options>
+							<Select.Option value="apple">사과</Select.Option>
+							<Select.Option value="banana">바나나</Select.Option>
+							<Select.Option value="cherry">체리</Select.Option>
+						</Select.Options>
+					</Select>
+					<button type="submit">제출</button>
+				</form>
+			);
+		};
+
+		it("name을 주면 현재 값이 FormData에 실리고, 값을 바꾸면 바뀐 값이 실린다", async () => {
+			const user = userEvent.setup();
+			const onSubmit = vi.fn();
+			render(<FormSelect name="fruit" onSubmit={onSubmit} />);
+
+			await user.click(screen.getByText("제출"));
+			expect(onSubmit.mock.lastCall?.[0].get("fruit")).toBe("banana");
+
+			await user.click(screen.getByText("선택"));
+			await user.click(screen.getByText("체리"));
+			await user.click(screen.getByText("제출"));
+			expect(onSubmit.mock.lastCall?.[0].get("fruit")).toBe("cherry");
+		});
+
+		it("name이 없으면 FormData에 항목이 없다", async () => {
+			const user = userEvent.setup();
+			const onSubmit = vi.fn();
+			render(<FormSelect onSubmit={onSubmit} />);
+
+			await user.click(screen.getByText("제출"));
+
+			expect(onSubmit).toHaveBeenCalledOnce();
+			const [data] = onSubmit.mock.calls[0];
+			expect([...data.keys()]).toEqual([]);
+		});
+	});
 });

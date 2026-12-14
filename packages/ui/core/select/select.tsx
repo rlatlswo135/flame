@@ -39,10 +39,13 @@ import { SelectContext } from "./context";
 export type SelectRootProps = {
 	value: string;
 	onChange: (value: string) => void;
+	/** 주면 현재 value가 이 이름으로 감싼 <form>의 제출 값에 실린다. */
+	name?: string;
 } & OmitUnion<FloatingBaseProps, "click" | "hover">;
 
 const SelectRoot = ({
 	value,
+	name,
 	children,
 	onChange,
 	...props
@@ -182,7 +185,15 @@ const SelectRoot = ({
 		setLabelId,
 	};
 
-	return <SelectContext value={ctx}>{children}</SelectContext>;
+	const hasName = name !== undefined;
+
+	return (
+		<SelectContext value={ctx}>
+			{children}
+			{/* Root는 DOM을 만들지 않으므로 Select가 놓인 자리의 <form>에 속하는 hidden input으로 값을 싣는다. */}
+			{hasName && <input type="hidden" name={name} value={value} />}
+		</SelectContext>
+	);
 };
 
 export type SelectTriggerProps = FloatingTriggerProps;
