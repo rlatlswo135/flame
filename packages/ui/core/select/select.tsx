@@ -25,6 +25,7 @@ import type { OmitUnion } from "@/core/types";
 import { useCtx } from "@/hooks/use-ctx";
 import {
 	type FloatingBaseProps,
+	type FloatingBaseReturn,
 	type FloatingContentProps,
 	type FloatingTriggerProps,
 	useFloatingBase,
@@ -191,6 +192,36 @@ const Label = ({
 	);
 };
 
+/**
+ * 목록이 닫힐 때 포커스가 목록 안에 있었거나(transition 중) 목록과 함께 사라졌으면 Trigger로 돌려준다.
+ * 바깥의 다른 요소로 포커스가 옮겨 간 경우(그 요소를 클릭해 닫음)는 그대로 둔다.
+ */
+const useReturnFocusOnClose = (
+	{ context, refs }: FloatingBaseReturn["floating"],
+	enabled: boolean,
+) => {
+	const { open } = context;
+
+	useLayoutEffect(() => {
+		if (!enabled || !open) return;
+
+		// 닫히는 커밋에서 실행된다. transition이 없으면 목록은 이미 DOM에서 빠져 있다.
+		return () => {
+			const trigger = refs.domReference.current;
+			const activeElement = document.activeElement;
+
+			const isFocusLost =
+				activeElement === null || activeElement === document.body;
+			const isFocusInsideList =
+				refs.floating.current?.contains(activeElement) ?? false;
+			const canReturnFocus =
+				trigger instanceof HTMLElement && trigger.isConnected;
+
+			if (canReturnFocus && (isFocusLost || isFocusInsideList)) trigger.focus();
+		};
+	}, [enabled, open, refs]);
+};
+
 export type SelectOptionsProps = FloatingContentProps<"div">;
 
 const Options = ({ children, portal, ...props }: SelectOptionsProps) => {
@@ -204,10 +235,14 @@ const Options = ({ children, portal, ...props }: SelectOptionsProps) => {
 	} = useCtx(SelectContext);
 
 	const shouldMount = transition ? transition.isMounted : floating.context.open;
+	const isRenderFunction = typeof children === "function";
+
+	// 함수 children은 FloatingFocusManager로 감싸지 않으므로 닫힐 때의 포커스 복귀를 직접 한다.
+	useReturnFocusOnClose(floating, isRenderFunction);
 
 	if (!shouldMount) return null;
 
-	if (typeof children === "function")
+	if (isRenderFunction)
 		return (
 			<FloatingList elementsRef={elementsRef} labelsRef={labelsRef}>
 				{children({ floating, interactions })}

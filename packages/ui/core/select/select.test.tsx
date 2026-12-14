@@ -432,4 +432,95 @@ describe("Select", () => {
 			expect(onRef).toHaveBeenLastCalledWith(trigger);
 		});
 	});
+
+	describe("render function children의 포커스", () => {
+		const renderFullCustom = (value = "") => {
+			const user = userEvent.setup();
+			const onChange = vi.fn();
+
+			render(
+				<>
+					<Select value={value} onChange={onChange}>
+						<Select.Trigger>
+							<button type="button">선택</button>
+						</Select.Trigger>
+						<Select.Options>
+							{({ floating, interactions }) => (
+								<ul
+									data-testid="options"
+									ref={floating.refs.setFloating}
+									style={floating.floatingStyles}
+									{...interactions.getFloatingProps()}
+								>
+									<Select.Option value="apple">사과</Select.Option>
+									<Select.Option value="banana">바나나</Select.Option>
+									<Select.Option value="cherry">체리</Select.Option>
+								</ul>
+							)}
+						</Select.Options>
+					</Select>
+					<button type="button">바깥</button>
+				</>,
+			);
+
+			return { user, onChange };
+		};
+
+		it("옵션을 클릭해 선택하면 닫히고 포커스가 Trigger에 있다", async () => {
+			const { user, onChange } = renderFullCustom();
+			await user.click(screen.getByText("선택"));
+			await user.click(screen.getByText("바나나"));
+
+			expect(onChange).toHaveBeenCalledExactlyOnceWith("banana");
+			expect(screen.queryByTestId("options")).not.toBeInTheDocument();
+			await waitFor(() => expect(screen.getByText("선택")).toHaveFocus());
+		});
+
+		it("Enter로 선택하면 닫히고 포커스가 Trigger에 있다", async () => {
+			const { user } = renderFullCustom();
+			await user.click(screen.getByText("선택"));
+			await waitFor(() => expect(screen.getByText("사과")).toHaveFocus());
+
+			await user.keyboard("{Enter}");
+
+			expect(screen.queryByTestId("options")).not.toBeInTheDocument();
+			await waitFor(() => expect(screen.getByText("선택")).toHaveFocus());
+		});
+
+		it("Escape로 닫으면 포커스가 Trigger에 있다", async () => {
+			const { user } = renderFullCustom();
+			await user.click(screen.getByText("선택"));
+			await waitFor(() => expect(screen.getByText("사과")).toHaveFocus());
+
+			await user.keyboard("{Escape}");
+
+			expect(screen.queryByTestId("options")).not.toBeInTheDocument();
+			await waitFor(() => expect(screen.getByText("선택")).toHaveFocus());
+		});
+
+		it("바깥 버튼을 클릭해 닫으면 포커스가 그 버튼에 남는다", async () => {
+			const { user } = renderFullCustom();
+			await user.click(screen.getByText("선택"));
+			await waitFor(() => expect(screen.getByText("사과")).toHaveFocus());
+
+			await user.click(screen.getByText("바깥"));
+
+			expect(screen.queryByTestId("options")).not.toBeInTheDocument();
+			// Trigger로 되돌리는 처리가 늦게 끼어들지 않는지 한 틱 기다린 뒤 본다.
+			await new Promise((resolve) => setTimeout(resolve, 0));
+			expect(screen.getByText("바깥")).toHaveFocus();
+		});
+
+		it("값이 있으면 열릴 때 그 옵션에 포커스가 간다", async () => {
+			const { user } = renderFullCustom("banana");
+			await user.click(screen.getByText("선택"));
+			await waitFor(() => expect(screen.getByText("바나나")).toHaveFocus());
+		});
+
+		it("값이 없으면 열릴 때 첫 옵션에 포커스가 간다", async () => {
+			const { user } = renderFullCustom();
+			await user.click(screen.getByText("선택"));
+			await waitFor(() => expect(screen.getByText("사과")).toHaveFocus());
+		});
+	});
 });
