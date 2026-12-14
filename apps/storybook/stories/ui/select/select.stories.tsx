@@ -1,6 +1,15 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Select } from "flame-ui";
-import { ControlledSelect, FullCustomExample } from "./select.examples";
+import {
+	ControlledSelect,
+	DisabledOptionExample,
+	FormSubmitExample,
+	FullCustomExample,
+	TabOrderExample,
+	TabOrderFullCustomExample,
+	TabOrderPortalExample,
+	TabOrderTransitionExample,
+} from "./select.examples";
 
 type Story = StoryObj<typeof meta>;
 
@@ -155,6 +164,175 @@ const [value, setValue] = useState("");
 		},
 	},
 	render: () => <FullCustomExample />,
+};
+
+export const TabOrder: Story = {
+	parameters: {
+		docs: {
+			description: {
+				story:
+					"Open the list, move with the arrow keys, then press `Tab` (or `Shift+Tab`): the option you pointed at is selected, the list closes, and focus moves to the button after (or before) the trigger.",
+			},
+			source: {
+				code: `
+<button type="button">앞</button>
+<Select value={value} onChange={setValue}>
+  <Select.Trigger>
+    <button type="button">{value || "과일을 선택하세요"}</button>
+  </Select.Trigger>
+  <Select.Options>
+    <Select.Option value="apple">사과</Select.Option>
+    <Select.Option value="banana">바나나</Select.Option>
+    <Select.Option value="cherry">체리</Select.Option>
+  </Select.Options>
+</Select>
+<button type="button">뒤</button>`,
+			},
+		},
+	},
+	render: () => <TabOrderExample />,
+};
+
+export const TabOrderFullCustom: Story = {
+	parameters: {
+		docs: {
+			description: {
+				story:
+					"Same `Tab`/`Shift+Tab` behavior with function children. Closing by selecting or `Escape` returns focus to the trigger; clicking another button outside leaves focus on that button.",
+			},
+			source: {
+				code: `
+<button type="button">앞</button>
+<Select value={value} onChange={setValue}>
+  <Select.Trigger>
+    <button type="button">{value || "과일을 선택하세요"}</button>
+  </Select.Trigger>
+  <Select.Options>
+    {({ floating, interactions }) => (
+      <ul
+        ref={floating.refs.setFloating}
+        style={floating.floatingStyles}
+        {...interactions.getFloatingProps()}
+      >
+        <Select.Option value="apple">사과</Select.Option>
+        <Select.Option value="banana">바나나</Select.Option>
+        <Select.Option value="cherry">체리</Select.Option>
+      </ul>
+    )}
+  </Select.Options>
+</Select>
+<button type="button">뒤</button>`,
+			},
+		},
+	},
+	render: () => <TabOrderFullCustomExample />,
+};
+
+export const TabOrderPortal: Story = {
+	parameters: {
+		docs: {
+			description: {
+				story:
+					"Same `Tab`/`Shift+Tab` behavior when `Select.Options` is rendered in a portal: focus follows the trigger's position in the page, not the portal's.",
+			},
+			source: {
+				code: `
+<button type="button">앞</button>
+<Select value={value} onChange={setValue}>
+  <Select.Trigger>
+    <button type="button">{value || "과일을 선택하세요"}</button>
+  </Select.Trigger>
+  <Select.Options portal>
+    <Select.Option value="apple">사과</Select.Option>
+    <Select.Option value="banana">바나나</Select.Option>
+    <Select.Option value="cherry">체리</Select.Option>
+  </Select.Options>
+</Select>
+<button type="button">뒤</button>`,
+			},
+		},
+	},
+	render: () => <TabOrderPortalExample />,
+};
+
+export const TabOrderTransition: Story = {
+	parameters: {
+		docs: {
+			description: {
+				story:
+					"Same `Tab`/`Shift+Tab` behavior while the closing transition is still running.",
+			},
+			source: {
+				code: `
+<button type="button">앞</button>
+<Select value={value} onChange={setValue} transition>
+  <Select.Trigger>
+    <button type="button">{value || "과일을 선택하세요"}</button>
+  </Select.Trigger>
+  <Select.Options>
+    <Select.Option value="apple">사과</Select.Option>
+    <Select.Option value="banana">바나나</Select.Option>
+    <Select.Option value="cherry">체리</Select.Option>
+  </Select.Options>
+</Select>
+<button type="button">뒤</button>`,
+			},
+		},
+	},
+	render: () => <TabOrderTransitionExample />,
+};
+
+export const DisabledOption: Story = {
+	parameters: {
+		docs: {
+			description: {
+				story:
+					'`disabled` on `Select.Option` keeps it visible but not selectable: arrow keys, Home/End, typeahead and hover skip it, and clicking it does not select it or close the list. It gets `aria-disabled="true"` and `data-disabled`.',
+			},
+			source: {
+				code: `
+<Select value={value} onChange={setValue}>
+  <Select.Trigger>
+    <button type="button">{value || "과일을 선택하세요"}</button>
+  </Select.Trigger>
+  <Select.Options>
+    <Select.Option value="apple">사과</Select.Option>
+    <Select.Option value="banana" disabled>바나나 (품절)</Select.Option>
+    <Select.Option value="cherry">체리</Select.Option>
+  </Select.Options>
+</Select>`,
+			},
+		},
+	},
+	render: () => <DisabledOptionExample />,
+};
+
+export const FormSubmit: Story = {
+	parameters: {
+		docs: {
+			description: {
+				story:
+					"With `name`, the current `value` is submitted with the surrounding `<form>` (a hidden input is rendered after the children). Without `name`, nothing is submitted.",
+			},
+			source: {
+				code: `
+<form onSubmit={handleSubmit}>
+  <Select name="fruit" value={value} onChange={setValue}>
+    <Select.Trigger>
+      <button type="button">{value || "과일을 선택하세요"}</button>
+    </Select.Trigger>
+    <Select.Options>
+      <Select.Option value="apple">사과</Select.Option>
+      <Select.Option value="banana">바나나</Select.Option>
+      <Select.Option value="cherry">체리</Select.Option>
+    </Select.Options>
+  </Select>
+  <button type="submit">제출</button>
+</form>`,
+			},
+		},
+	},
+	render: () => <FormSubmitExample />,
 };
 
 export default meta;

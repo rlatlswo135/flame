@@ -1,5 +1,5 @@
 import { Select } from "flame-ui";
-import { type ComponentProps, useState } from "react";
+import { type ComponentProps, type FormEvent, useState } from "react";
 
 type ControlledSelectProps = Omit<
 	ComponentProps<typeof Select>,
@@ -47,5 +47,119 @@ export const FullCustomExample = () => {
 				)}
 			</Select.Options>
 		</Select>
+	);
+};
+
+type TabOrderVariant = "default" | "fullCustom" | "portal" | "transition";
+
+const FRUIT_OPTIONS = (
+	<>
+		<Select.Option value="apple">사과</Select.Option>
+		<Select.Option value="banana">바나나</Select.Option>
+		<Select.Option value="cherry">체리</Select.Option>
+	</>
+);
+
+// [앞][Select][뒤] 배치. 열린 목록에서 Tab/Shift+Tab을 누르면 가리키던 옵션이 선택되고
+// 뒤/앞 버튼으로 포커스가 넘어간다.
+const TabOrderLayout = ({ variant }: { variant: TabOrderVariant }) => {
+	const [value, setValue] = useState("");
+
+	const options =
+		variant === "fullCustom" ? (
+			<Select.Options>
+				{({ floating, interactions }) => (
+					<ul
+						ref={floating.refs.setFloating}
+						style={floating.floatingStyles}
+						{...interactions.getFloatingProps()}
+					>
+						{FRUIT_OPTIONS}
+					</ul>
+				)}
+			</Select.Options>
+		) : (
+			<Select.Options portal={variant === "portal"}>
+				{FRUIT_OPTIONS}
+			</Select.Options>
+		);
+
+	return (
+		<div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
+			<button type="button">앞</button>
+			<Select
+				value={value}
+				onChange={setValue}
+				transition={variant === "transition"}
+			>
+				<Select.Trigger>
+					<button type="button">{value || "과일을 선택하세요"}</button>
+				</Select.Trigger>
+				{options}
+			</Select>
+			<button type="button">뒤</button>
+		</div>
+	);
+};
+
+export const TabOrderExample = () => <TabOrderLayout variant="default" />;
+
+export const TabOrderFullCustomExample = () => (
+	<TabOrderLayout variant="fullCustom" />
+);
+
+export const TabOrderPortalExample = () => <TabOrderLayout variant="portal" />;
+
+export const TabOrderTransitionExample = () => (
+	<TabOrderLayout variant="transition" />
+);
+
+export const DisabledOptionExample = () => {
+	const [value, setValue] = useState("");
+
+	return (
+		<div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
+			<button type="button">앞</button>
+			<Select value={value} onChange={setValue}>
+				<Select.Trigger>
+					<button type="button">{value || "과일을 선택하세요"}</button>
+				</Select.Trigger>
+				<Select.Options>
+					<Select.Option value="apple">사과</Select.Option>
+					<Select.Option value="banana" disabled>
+						바나나 (품절)
+					</Select.Option>
+					<Select.Option value="cherry">체리</Select.Option>
+				</Select.Options>
+			</Select>
+			<button type="button">뒤</button>
+		</div>
+	);
+};
+
+export const FormSubmitExample = () => {
+	const [value, setValue] = useState("banana");
+	const [submitted, setSubmitted] = useState<string | null>(null);
+
+	const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+		event.preventDefault();
+
+		const entries = [...new FormData(event.currentTarget).entries()];
+		setSubmitted(entries.map(([key, entry]) => `${key}=${entry}`).join(", "));
+	};
+
+	return (
+		<form onSubmit={handleSubmit}>
+			<div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
+				<Select name="fruit" value={value} onChange={setValue}>
+					<Select.Trigger>
+						<button type="button">{value || "과일을 선택하세요"}</button>
+					</Select.Trigger>
+					<Select.Options>{FRUIT_OPTIONS}</Select.Options>
+				</Select>
+				<button type="submit">제출</button>
+			</div>
+			<output>제출된 값: {submitted ?? "(아직 없음)"}</output>
+		</form>
 	);
 };
