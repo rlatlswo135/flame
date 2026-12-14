@@ -71,7 +71,14 @@ const SelectRoot = ({
 	// 그쪽으로 옮겨간다. null로 두면 floating-ui가 "선택 없음"으로 보고 첫 옵션 포커스를 예약해,
 	// 뒤늦게 도착한 실제 인덱스를 덮어쓴다.
 	const isSelectedIndexKnown = selected?.value === value;
-	const selectedIndex = isSelectedIndexKnown ? selected.index : 0;
+
+	// disabled 옵션의 인덱스. 값이 없을 때 처음 가리킬 옵션을 첫 enabled 옵션으로 정하는 데 쓴다.
+	const [disabledIndices, setDisabledIndices] = useState<ReadonlySet<number>>(
+		() => new Set(),
+	);
+	const selectedIndex = isSelectedIndexKnown
+		? selected.index
+		: getFirstEnabledIndex(disabledIndices);
 
 	const registerSelected = useCallback((value: string, index: number) => {
 		setSelected((prev) => {
@@ -80,6 +87,19 @@ const SelectRoot = ({
 			// 같은 객체를 돌려줘 불필요한 리렌더를 막는다.
 			return isAlreadyRegistered ? prev : { value, index };
 		});
+	}, []);
+
+	const registerDisabled = useCallback((index: number) => {
+		setDisabledIndices((prev) =>
+			prev.has(index) ? prev : new Set(prev).add(index),
+		);
+
+		return () =>
+			setDisabledIndices((prev) => {
+				const next = new Set(prev);
+				next.delete(index);
+				return next;
+			});
 	}, []);
 
 	const listNavigation = useListNavigation(context, {
@@ -133,12 +153,17 @@ const SelectRoot = ({
 						...userProps,
 					}),
 				),
-			getItemProps: (userProps) =>
-				base.interactions.getItemProps({
-					...list.getItemProps(userProps),
+			getItemProps: (userProps) => {
+				// disabled 옵션은 hover·focus·click으로 가리키는 옵션이 되지 않도록 목록 이동 props를 받지 않는다.
+				const isDisabled = userProps?.["aria-disabled"] === true;
+				const itemProps = isDisabled ? userProps : list.getItemProps(userProps);
+
+				return base.interactions.getItemProps({
+					...itemProps,
 					active: userProps?.active,
 					selected: userProps?.selected,
-				}),
+				});
+			},
 		}),
 		[base.interactions, list, triggerElement],
 	);
@@ -150,6 +175,7 @@ const SelectRoot = ({
 		onChange,
 		activeIndex,
 		registerSelected,
+		registerDisabled,
 		elementsRef,
 		labelsRef,
 		labelId,
@@ -284,15 +310,19 @@ export type SelectOptionProps = ComponentPropsWithoutRef<"div"> & {
 	value: string;
 	/** 타입어헤드에 쓸 텍스트. 생략하면 옵션의 textContent를 쓴다. */
 	label?: string;
+	/** 고를 수 없는 옵션. 방향키·타입어헤드·hover가 건너뛰고 클릭·Enter·Space·Tab으로 선택되지 않는다. */
+	disabled?: boolean;
 };
 
 const Option = ({
 	value,
 	label,
+	disabled = false,
 	children,
 	onClick,
 	onKeyDown,
 	onKeyUp,
+	onMouseDown,
 	...props
 }: SelectOptionProps) => {
 	const {
@@ -302,9 +332,11 @@ const Option = ({
 		interactions,
 		activeIndex,
 		registerSelected,
+		registerDisabled,
 	} = useCtx(SelectContext);
 
-	const { ref, index } = useListItem({ label });
+	// label이 null이면 타입어헤드가 이 옵션을 건너뛴다.
+	const { ref, index } = useListItem({ label: disabled ? null : label });
 
 	// useListItem은 목록에 등록되기 전까지 index를 -1로 준다.
 	const isRegistered = index >= 0;
@@ -315,14 +347,26 @@ const Option = ({
 		if (isSelected && isRegistered) registerSelected(value, index);
 	}, [isSelected, isRegistered, index, value, registerSelected]);
 
+	useLayoutEffect(() => {
+		if (disabled && isRegistered) return registerDisabled(index);
+	}, [disabled, isRegistered, index, registerDisabled]);
+
 	const choose = () => {
+		if (disabled) return false;
 		if (isRegistered) registerSelected(value, index);
 		onChange(value);
+		return true;
 	};
 
 	const select = () => {
-		choose();
-		floating.context.onOpenChange(false);
+		if (choose()) floating.context.onOpenChange(false);
+	};
+
+	const handleMouseDown = (event: MouseEvent<HTMLDivElement>) => {
+		onMouseDown?.(event);
+
+		// 눌러도 DOM 포커스가 disabled 옵션으로 가지 않게 한다(포커스는 원래 자리에 남는다).
+		if (disabled) event.preventDefault();
 	};
 
 	const handleClick = (event: MouseEvent<HTMLDivElement>) => {
@@ -358,9 +402,11 @@ const Option = ({
 
 	const itemProps = interactions.getItemProps({
 		...props,
+		"aria-disabled": disabled || undefined,
 		active: isActive,
 		selected: isSelected,
 		onClick: handleClick,
+		onMouseDown: handleMouseDown,
 		onKeyDown: handleKeyDown,
 		onKeyUp: handleKeyUp,
 	});
@@ -372,6 +418,7 @@ const Option = ({
 			tabIndex={isActive ? 0 : -1}
 			data-value={value}
 			data-active={isActive}
+			data-disabled={disabled || undefined}
 			{...itemProps}
 		>
 			{children}
@@ -417,4 +464,10 @@ const focusTrigger = (trigger: Element | null) => {
 	// 열려 있는 동안 Trigger가 언마운트됐을 수 있다.
 	const canFocus = trigger instanceof HTMLElement && trigger.isConnected;
 	if (canFocus) trigger.focus({ preventScroll: true });
+};
+
+const getFirstEnabledIndex = (disabledIndices: ReadonlySet<number>) => {
+	let index = 0;
+	while (disabledIndices.has(index)) index++;
+	return index;
 };

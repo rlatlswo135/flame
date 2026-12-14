@@ -639,4 +639,124 @@ describe("Select", () => {
 			});
 		});
 	});
+	describe("disabled 옵션", () => {
+		const renderWithDisabled = (disabledValue: "apple" | "banana") => {
+			const user = userEvent.setup();
+			const onChange = vi.fn();
+
+			render(
+				<>
+					<Select value="" onChange={onChange}>
+						<Select.Trigger>
+							<button type="button">선택</button>
+						</Select.Trigger>
+						<Select.Options data-testid="options">
+							<Select.Option value="apple" disabled={disabledValue === "apple"}>
+								사과
+							</Select.Option>
+							<Select.Option
+								value="banana"
+								disabled={disabledValue === "banana"}
+							>
+								바나나
+							</Select.Option>
+							<Select.Option value="cherry">체리</Select.Option>
+						</Select.Options>
+					</Select>
+					<button type="button">뒤</button>
+				</>,
+			);
+
+			return { user, onChange, trigger: screen.getByText("선택") };
+		};
+
+		it("disabled 옵션에는 aria-disabled와 data-disabled가 붙고 방향키가 건너뛴다", async () => {
+			const { user, trigger } = renderWithDisabled("banana");
+			await user.click(trigger);
+			await waitFor(() => expect(screen.getByText("사과")).toHaveFocus());
+
+			const banana = screen.getByText("바나나");
+			expect(banana).toHaveAttribute("aria-disabled", "true");
+			expect(banana).toHaveAttribute("data-disabled");
+			expect(screen.getByText("사과")).not.toHaveAttribute("data-disabled");
+
+			await user.keyboard("{ArrowDown}");
+			expect(screen.getByText("체리")).toHaveFocus();
+		});
+
+		it("disabled 옵션을 클릭해도 선택되지 않고, 열린 채이며, 가리켜지거나 포커스를 받지 않는다", async () => {
+			const onClick = vi.fn();
+			const user = userEvent.setup();
+			const onChange = vi.fn();
+			render(
+				<>
+					<Select value="" onChange={onChange}>
+						<Select.Trigger>
+							<button type="button">선택</button>
+						</Select.Trigger>
+						<Select.Options data-testid="options">
+							<Select.Option value="apple">사과</Select.Option>
+							<Select.Option value="banana" disabled onClick={onClick}>
+								바나나
+							</Select.Option>
+							<Select.Option value="cherry">체리</Select.Option>
+						</Select.Options>
+					</Select>
+					<button type="button">뒤</button>
+				</>,
+			);
+			const trigger = screen.getByText("선택");
+			await user.click(trigger);
+			const banana = screen.getByText("바나나");
+
+			await user.click(banana);
+
+			expect(onClick).toHaveBeenCalledOnce();
+			expect(onChange).not.toHaveBeenCalled();
+			expect(screen.getByTestId("options")).toBeInTheDocument();
+			expect(banana).not.toHaveFocus();
+
+			await user.hover(banana);
+			expect(banana).toHaveAttribute("data-active", "false");
+
+			fireEvent.keyDown(document.activeElement as Element, { key: "Tab" });
+
+			expect(onChange).not.toHaveBeenCalledWith("banana");
+			expect(trigger).toHaveAttribute("aria-expanded", "false");
+			expect(trigger).toHaveFocus();
+		});
+
+		it("타입어헤드가 disabled 옵션으로 가지 않는다", async () => {
+			const { user, trigger } = renderWithDisabled("banana");
+			await user.click(trigger);
+			await waitFor(() => expect(screen.getByText("사과")).toHaveFocus());
+
+			await user.keyboard("바");
+
+			expect(screen.getByText("바나나")).not.toHaveFocus();
+		});
+
+		it("첫 옵션이 disabled이고 값이 없으면 열릴 때 다음 옵션에 포커스가 가고, Home도 그 옵션이다", async () => {
+			const { user, trigger } = renderWithDisabled("apple");
+			await user.click(trigger);
+			await waitFor(() => expect(screen.getByText("바나나")).toHaveFocus());
+
+			await user.keyboard("{End}{Home}");
+
+			expect(screen.getByText("바나나")).toHaveFocus();
+		});
+
+		it("disabled 옵션은 Enter·Space로도 선택되지 않는다", async () => {
+			const { user, onChange, trigger } = renderWithDisabled("banana");
+			await user.click(trigger);
+			await waitFor(() => expect(screen.getByText("사과")).toHaveFocus());
+			const banana = screen.getByText("바나나");
+
+			fireEvent.keyDown(banana, { key: "Enter" });
+			fireEvent.keyUp(banana, { key: " " });
+
+			expect(onChange).not.toHaveBeenCalled();
+			expect(screen.getByTestId("options")).toBeInTheDocument();
+		});
+	});
 });
