@@ -60,10 +60,30 @@ const FRUIT_OPTIONS = (
 	</>
 );
 
+// onChange가 몇 번, 어떤 값으로 불렸는지 화면에 보여 준다(브라우저에서 호출 횟수를 확인하기 위함).
+const useRecordedChange = () => {
+	const [value, setValue] = useState("");
+	const [calls, setCalls] = useState<string[]>([]);
+
+	const handleChange = (next: string) => {
+		setValue(next);
+		setCalls((prev) => [...prev, next]);
+	};
+
+	const log = (
+		<output>
+			onChange 호출 {calls.length}회
+			{calls.length > 0 && ` (${calls.join(", ")})`}
+		</output>
+	);
+
+	return { value, handleChange, log };
+};
+
 // [앞][Select][뒤] 배치. 열린 목록에서 Tab/Shift+Tab을 누르면 가리키던 옵션이 선택되고
 // 뒤/앞 버튼으로 포커스가 넘어간다.
 const TabOrderLayout = ({ variant }: { variant: TabOrderVariant }) => {
-	const [value, setValue] = useState("");
+	const { value, handleChange, log } = useRecordedChange();
 
 	const options =
 		variant === "fullCustom" ? (
@@ -85,19 +105,22 @@ const TabOrderLayout = ({ variant }: { variant: TabOrderVariant }) => {
 		);
 
 	return (
-		<div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
-			<button type="button">앞</button>
-			<Select
-				value={value}
-				onChange={setValue}
-				transition={variant === "transition"}
-			>
-				<Select.Trigger>
-					<button type="button">{value || "과일을 선택하세요"}</button>
-				</Select.Trigger>
-				{options}
-			</Select>
-			<button type="button">뒤</button>
+		<div>
+			<div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
+				<button type="button">앞</button>
+				<Select
+					value={value}
+					onChange={handleChange}
+					transition={variant === "transition"}
+				>
+					<Select.Trigger>
+						<button type="button">{value || "과일을 선택하세요"}</button>
+					</Select.Trigger>
+					{options}
+				</Select>
+				<button type="button">뒤</button>
+			</div>
+			{log}
 		</div>
 	);
 };
@@ -115,24 +138,27 @@ export const TabOrderTransitionExample = () => (
 );
 
 export const DisabledOptionExample = () => {
-	const [value, setValue] = useState("");
+	const { value, handleChange, log } = useRecordedChange();
 
 	return (
-		<div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
-			<button type="button">앞</button>
-			<Select value={value} onChange={setValue}>
-				<Select.Trigger>
-					<button type="button">{value || "과일을 선택하세요"}</button>
-				</Select.Trigger>
-				<Select.Options>
-					<Select.Option value="apple">사과</Select.Option>
-					<Select.Option value="banana" disabled>
-						바나나 (품절)
-					</Select.Option>
-					<Select.Option value="cherry">체리</Select.Option>
-				</Select.Options>
-			</Select>
-			<button type="button">뒤</button>
+		<div>
+			<div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
+				<button type="button">앞</button>
+				<Select value={value} onChange={handleChange}>
+					<Select.Trigger>
+						<button type="button">{value || "과일을 선택하세요"}</button>
+					</Select.Trigger>
+					<Select.Options>
+						<Select.Option value="apple">사과</Select.Option>
+						<Select.Option value="banana" disabled>
+							바나나 (품절)
+						</Select.Option>
+						<Select.Option value="cherry">체리</Select.Option>
+					</Select.Options>
+				</Select>
+				<button type="button">뒤</button>
+			</div>
+			{log}
 		</div>
 	);
 };
