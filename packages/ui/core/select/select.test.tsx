@@ -883,6 +883,54 @@ describe("Select", () => {
 		});
 	});
 
+	describe("Value", () => {
+		const ValueSelect = ({
+			render,
+		}: {
+			render?: (value: string) => React.ReactNode;
+		}) => (
+			<Select defaultValue="">
+				<Select.Trigger>
+					<button type="button" data-testid="trigger">
+						<Select.Value>{render}</Select.Value>
+					</button>
+				</Select.Trigger>
+				<Select.Options>
+					<Select.Option value="apple">사과</Select.Option>
+					<Select.Option value="cherry">체리</Select.Option>
+				</Select.Options>
+			</Select>
+		);
+
+		it("자식이 없으면 현재 값을 그대로 보여준다", async () => {
+			const user = userEvent.setup();
+			render(<ValueSelect />);
+			const trigger = screen.getByTestId("trigger");
+			expect(trigger).toBeEmptyDOMElement();
+
+			await user.click(trigger);
+			await user.click(screen.getByRole("option", { name: "체리" }));
+
+			expect(trigger.innerHTML).toBe("cherry");
+		});
+
+		it("자식 함수가 있으면 그 결과를 래퍼 없이 보여준다", async () => {
+			const user = userEvent.setup();
+			render(
+				<ValueSelect
+					render={(value) => (value === "" ? "선택" : <b>{value}</b>)}
+				/>,
+			);
+			const trigger = screen.getByTestId("trigger");
+			expect(trigger.innerHTML).toBe("선택");
+
+			await user.click(trigger);
+			await user.click(screen.getByRole("option", { name: "체리" }));
+
+			expect(trigger.innerHTML).toBe("<b>cherry</b>");
+		});
+	});
+
 	describe("폼 제출(name)", () => {
 		const FormSelect = ({
 			name,

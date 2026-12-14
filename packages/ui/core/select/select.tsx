@@ -16,6 +16,7 @@ import {
 	type KeyboardEvent,
 	type MouseEvent,
 	type PropsWithChildren,
+	type ReactNode,
 	useCallback,
 	useLayoutEffect,
 	useMemo,
@@ -228,6 +229,21 @@ const Trigger = ({ children }: SelectTriggerProps) => {
 		...triggerProps,
 		...(shouldNameByLabel && { "aria-labelledby": labelId }),
 	});
+};
+
+export type SelectValueProps = {
+	/** 현재 값을 받아 보여줄 내용을 돌려준다. 생략하면 값 문자열을 그대로 보여준다. */
+	children?: (value: string) => ReactNode;
+};
+
+/**
+ * 현재 값을 래퍼 요소 없이 그린다. 보통 Trigger의 자식 안에 둔다.
+ * 빈 값일 때의 안내 문구나 값 → 표시 문구 변환은 children 함수로 정한다.
+ */
+const Value = ({ children }: SelectValueProps) => {
+	const { value } = useCtx(SelectContext);
+
+	return children ? children(value) : value;
 };
 
 export type SelectLabelProps = ComponentPropsWithoutRef<"span">;
@@ -458,6 +474,7 @@ export const Select = Object.assign(SelectRoot, {
 	Option,
 	Trigger,
 	Options,
+	Value,
 });
 
 type NameProps = {
