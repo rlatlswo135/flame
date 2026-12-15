@@ -1,11 +1,11 @@
 {
-  "story": "S013",
-  "story_hash": "8089c7814b800438ebb581322b365c805a4570627bef4826cacf9c0fc584f081",
+  "story": "S010",
+  "story_hash": "88724d5d2832d67dbce89bfffd4e573bf00d4b33b610306824c6c555999cfb80",
   "phase": "done",
-  "note": "사용자 완료 확인: qa 지적 0·조건 2~5 PASS, 조건 1은 기존 configs TS5097(범위 밖)",
+  "note": "자동 완료: 반영 없음(qa 지적 0, F1 사용자 선택으로 미반영) · vitest 252·build·tsc 통과, qa 완료 조건 1~5 PASS",
   "completion": {
-    "message_id": "20261215T131248592000Z-6c37f074e586",
+    "message_id": "20261215T213829395000Z-4dd0e9ee540d",
     "consolidation_required": true
   },
-  "updated": "2026-12-15T13:12:48.593Z"
+  "updated": "2026-12-15T21:38:29.395Z"
 }
