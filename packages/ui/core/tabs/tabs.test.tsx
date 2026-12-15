@@ -388,6 +388,112 @@ describe("Tabs", () => {
 		});
 	});
 
+	describe("키보드 (RTL)", () => {
+		// 상위 요소의 방향을 상속하고, List에서 따로 덮을 수 있다.
+		const renderRtlTabs = (
+			props: TabsRootProps = {},
+			listDirection?: "ltr" | "rtl",
+		) => {
+			const user = userEvent.setup();
+
+			render(
+				<div style={{ direction: "rtl" }}>
+					<Tabs {...props}>
+						<Tabs.List
+							style={listDirection ? { direction: listDirection } : undefined}
+						>
+							<Tabs.Item value="tab1">탭 1</Tabs.Item>
+							<Tabs.Item value="tab2">탭 2</Tabs.Item>
+							<Tabs.Item value="tab3">탭 3</Tabs.Item>
+							<Tabs.Item value="tab4" disabled>
+								탭 4
+							</Tabs.Item>
+						</Tabs.List>
+						<Tabs.Panel value="tab1">내용 1</Tabs.Panel>
+						<Tabs.Panel value="tab2">내용 2</Tabs.Panel>
+						<Tabs.Panel value="tab3">내용 3</Tabs.Panel>
+					</Tabs>
+				</div>,
+			);
+
+			return { user };
+		};
+
+		it("상속한 RTL에서는 ←가 다음, →가 이전이며 바로 선택된다", async () => {
+			const { user } = renderRtlTabs({ initialTab: "tab1" });
+			await user.tab();
+
+			await user.keyboard("{ArrowLeft}");
+			expectSelected("탭 2");
+			expect(screen.getByText("탭 2")).toHaveFocus();
+
+			await user.keyboard("{ArrowRight}");
+			expectSelected("탭 1");
+			expect(screen.getByText("탭 1")).toHaveFocus();
+
+			// 처음에서 이전으로 가면 끝 활성 탭으로 순환한다.
+			await user.keyboard("{ArrowRight}");
+			expectSelected("탭 3");
+			expect(screen.getByText("탭 3")).toHaveFocus();
+		});
+
+		it("List에서 LTR로 덮으면 →가 다음이다", async () => {
+			const { user } = renderRtlTabs({ initialTab: "tab1" }, "ltr");
+			await user.tab();
+
+			await user.keyboard("{ArrowRight}");
+			expect(screen.getByText("탭 2")).toHaveFocus();
+		});
+
+		it("Home/End는 첫/끝 활성 탭으로 간다", async () => {
+			const { user } = renderRtlTabs({ initialTab: "tab2" });
+			await user.tab();
+
+			// 끝의 disabled 탭은 건너뛴다.
+			await user.keyboard("{End}");
+			expect(screen.getByText("탭 3")).toHaveFocus();
+
+			await user.keyboard("{Home}");
+			expect(screen.getByText("탭 1")).toHaveFocus();
+		});
+
+		it("세로에서는 ↓/↑가 다음/이전이고 좌우는 무시한다", async () => {
+			const { user } = renderRtlTabs({
+				initialTab: "tab1",
+				orientation: "vertical",
+			});
+			await user.tab();
+
+			await user.keyboard("{ArrowLeft}{ArrowRight}");
+			expect(screen.getByText("탭 1")).toHaveFocus();
+
+			await user.keyboard("{ArrowDown}");
+			expect(screen.getByText("탭 2")).toHaveFocus();
+
+			await user.keyboard("{ArrowUp}");
+			expect(screen.getByText("탭 1")).toHaveFocus();
+		});
+
+		it("manual에서는 방향키가 포커스만 옮기고 Space로 선택한다", async () => {
+			const onChange = vi.fn();
+			const { user } = renderRtlTabs({
+				initialTab: "tab1",
+				activation: "manual",
+				onChange,
+			});
+			await user.tab();
+
+			await user.keyboard("{ArrowLeft}");
+			expect(screen.getByText("탭 2")).toHaveFocus();
+			expect(screen.getByText("탭 1")).toHaveAttribute("aria-selected", "true");
+			expect(onChange).not.toHaveBeenCalled();
+
+			await user.keyboard(" ");
+			expect(screen.getByText("탭 2")).toHaveAttribute("aria-selected", "true");
+			expect(onChange).toHaveBeenCalledExactlyOnceWith("tab2");
+		});
+	});
+
 	describe("키보드 (manual)", () => {
 		it("방향키는 포커스만 옮기고 선택은 바꾸지 않는다", async () => {
 			const onChange = vi.fn();

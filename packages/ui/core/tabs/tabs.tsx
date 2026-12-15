@@ -124,6 +124,8 @@ const List = ({ onKeyDown, children, ...props }: TabsListProps) => {
 			currentIndex,
 			count: tabs.length,
 			orientation,
+			// 상속·자체 지정을 모두 반영하도록 키 입력 순간의 실제 CSS 방향을 읽는다.
+			isRtl: getComputedStyle(event.currentTarget).direction === "rtl",
 		});
 
 		if (nextIndex === null) return;
@@ -254,18 +256,23 @@ type GetNextIndexParams = {
 	currentIndex: number;
 	count: number;
 	orientation: TabsOrientation;
+	isRtl: boolean;
 };
 
-/** 이동 키가 아니면 null. 끝에서는 반대편으로 순환한다. */
+/** 이동 키가 아니면 null. 끝에서는 반대편으로 순환한다. 가로 RTL에서는 좌우가 반대다. */
 const getNextIndex = ({
 	key,
 	currentIndex,
 	count,
 	orientation,
+	isRtl,
 }: GetNextIndexParams) => {
 	const isVertical = orientation === "vertical";
-	const prevKey = isVertical ? "ArrowUp" : "ArrowLeft";
-	const nextKey = isVertical ? "ArrowDown" : "ArrowRight";
+	const [prevKey, nextKey] = isVertical
+		? ["ArrowUp", "ArrowDown"]
+		: isRtl
+			? ["ArrowRight", "ArrowLeft"]
+			: ["ArrowLeft", "ArrowRight"];
 
 	if (key === nextKey) return (currentIndex + 1) % count;
 	if (key === prevKey) return (currentIndex - 1 + count) % count;
