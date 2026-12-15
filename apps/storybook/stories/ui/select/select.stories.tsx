@@ -3,12 +3,14 @@ import { Select } from "flame-ui";
 import {
 	ControlledSelect,
 	DisabledOptionExample,
+	ExternalFormExample,
 	FormSubmitExample,
 	FullCustomExample,
 	TabOrderExample,
 	TabOrderFullCustomExample,
 	TabOrderPortalExample,
 	TabOrderTransitionExample,
+	UncontrolledFormExample,
 } from "./select.examples";
 
 type Story = StoryObj<typeof meta>;
@@ -20,7 +22,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					"A controlled select built on `@floating-ui/react` (peer dependency). Manages value selection with `value`/`onChange`, supports portal rendering, focus management, and transition animations. Use function children on `Select.Options` for full custom rendering. See [Floating UI docs](https://floating-ui.com) for positioning options.",
+					"A select built on `@floating-ui/react` (peer dependency). Controlled with `value`/`onChange`, or uncontrolled with `defaultValue`. Works with forms via `name`/`form`, supports portal rendering, focus management, and transition animations. Use function children on `Select.Options` for full custom rendering. See [Floating UI docs](https://floating-ui.com) for positioning options.",
 			},
 		},
 	},
@@ -29,6 +31,31 @@ const meta = {
 			control: false,
 			description:
 				"Currently selected value (controlled). The interactive demo manages this with `useState`.",
+			table: {
+				type: { summary: "string" },
+			},
+		},
+		defaultValue: {
+			control: false,
+			description:
+				"Initial value when uncontrolled (omit `value`). Fixed at first mount; a connected form reset restores it. Cannot be combined with `value`.",
+			table: {
+				type: { summary: "string" },
+				defaultValue: { summary: '""' },
+			},
+		},
+		name: {
+			control: false,
+			description:
+				"Submits the current value with the connected `<form>` under this name.",
+			table: {
+				type: { summary: "string" },
+			},
+		},
+		form: {
+			control: false,
+			description:
+				"Id of the `<form>` to connect to. Takes precedence over a surrounding form; with no matching form, Select joins no form.",
 			table: {
 				type: { summary: "string" },
 			},
@@ -312,7 +339,7 @@ export const FormSubmit: Story = {
 		docs: {
 			description: {
 				story:
-					"With `name`, the current `value` is submitted with the surrounding `<form>` (a hidden input is rendered after the children). Without `name`, nothing is submitted.",
+					"With `name`, the current `value` is submitted with the surrounding `<form>` (a hidden input is rendered after the children). Without `name`, nothing is submitted. When controlled, a form reset does not change the value and does not call `onChange`: reset it yourself in the form's `onReset` if needed.",
 			},
 			source: {
 				code: `
@@ -328,11 +355,74 @@ export const FormSubmit: Story = {
     </Select.Options>
   </Select>
   <button type="submit">제출</button>
+  <button type="reset">초기화</button>
 </form>`,
 			},
 		},
 	},
 	render: () => <FormSubmitExample />,
+};
+
+export const UncontrolledForm: Story = {
+	parameters: {
+		docs: {
+			description: {
+				story:
+					"Without `value`, Select keeps the value itself (`defaultValue`, `''` when omitted). `Select.Value` shows the current value, or the result of its function child. Resetting the connected form restores the default value without calling `onChange`.",
+			},
+			source: {
+				code: `
+<form onSubmit={handleSubmit}>
+  <Select name="fruit">
+    <Select.Trigger>
+      <button type="button">
+        <Select.Value>{(value) => value || "선택"}</Select.Value>
+      </button>
+    </Select.Trigger>
+    <Select.Options>
+      <Select.Option value="apple">사과</Select.Option>
+      <Select.Option value="banana">바나나</Select.Option>
+      <Select.Option value="cherry">체리</Select.Option>
+    </Select.Options>
+  </Select>
+  <button type="submit">제출</button>
+  <button type="reset">초기화</button>
+</form>`,
+			},
+		},
+	},
+	render: () => <UncontrolledFormExample />,
+};
+
+export const ExternalForm: Story = {
+	parameters: {
+		docs: {
+			description: {
+				story:
+					"`form` connects Select to a `<form>` by id, taking precedence over a surrounding form. If no form has that id, Select joins no form. Its value is submitted with that form, and resetting that form restores `defaultValue`.",
+			},
+			source: {
+				code: `
+<Select name="fruit" form="external-fruit-form" defaultValue="banana">
+  <Select.Trigger>
+    <button type="button">
+      <Select.Value />
+    </button>
+  </Select.Trigger>
+  <Select.Options>
+    <Select.Option value="apple">사과</Select.Option>
+    <Select.Option value="banana">바나나</Select.Option>
+    <Select.Option value="cherry">체리</Select.Option>
+  </Select.Options>
+</Select>
+<form id="external-fruit-form" onSubmit={handleSubmit}>
+  <button type="submit">제출</button>
+  <button type="reset">초기화</button>
+</form>`,
+			},
+		},
+	},
+	render: () => <ExternalFormExample />,
 };
 
 export default meta;

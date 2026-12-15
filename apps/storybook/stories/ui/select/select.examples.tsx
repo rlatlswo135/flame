@@ -3,7 +3,7 @@ import { type ComponentProps, type FormEvent, useState } from "react";
 
 type ControlledSelectProps = Omit<
 	ComponentProps<typeof Select>,
-	"value" | "onChange" | "children"
+	"value" | "defaultValue" | "onChange" | "children"
 >;
 
 // Select은 controlled 컴포넌트라 데모에서 value를 useState로 관리한다.
@@ -163,8 +163,8 @@ export const DisabledOptionExample = () => {
 	);
 };
 
-export const FormSubmitExample = () => {
-	const [value, setValue] = useState("banana");
+// 제출된 FormData를 "key=value" 목록으로 보여준다. 빈 값·누락·중복을 눈으로 구별할 수 있게 그대로 나열한다.
+const useSubmittedEntries = () => {
 	const [submitted, setSubmitted] = useState<string | null>(null);
 
 	const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -173,6 +173,15 @@ export const FormSubmitExample = () => {
 		const entries = [...new FormData(event.currentTarget).entries()];
 		setSubmitted(entries.map(([key, entry]) => `${key}=${entry}`).join(", "));
 	};
+
+	const output = <output>제출된 값: {submitted ?? "(아직 없음)"}</output>;
+
+	return { handleSubmit, output };
+};
+
+export const FormSubmitExample = () => {
+	const [value, setValue] = useState("banana");
+	const { handleSubmit, output } = useSubmittedEntries();
 
 	return (
 		<form onSubmit={handleSubmit}>
@@ -184,8 +193,55 @@ export const FormSubmitExample = () => {
 					<Select.Options>{FRUIT_OPTIONS}</Select.Options>
 				</Select>
 				<button type="submit">제출</button>
+				<button type="reset">초기화</button>
 			</div>
-			<output>제출된 값: {submitted ?? "(아직 없음)"}</output>
+			{output}
 		</form>
+	);
+};
+
+export const UncontrolledFormExample = () => {
+	const { handleSubmit, output } = useSubmittedEntries();
+
+	return (
+		<form onSubmit={handleSubmit}>
+			<div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
+				<Select name="fruit">
+					<Select.Trigger>
+						<button type="button">
+							<Select.Value>{(value) => value || "선택"}</Select.Value>
+						</button>
+					</Select.Trigger>
+					<Select.Options>{FRUIT_OPTIONS}</Select.Options>
+				</Select>
+				<button type="submit">제출</button>
+				<button type="reset">초기화</button>
+			</div>
+			{output}
+		</form>
+	);
+};
+
+export const ExternalFormExample = () => {
+	const { handleSubmit, output } = useSubmittedEntries();
+
+	return (
+		<div>
+			<div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
+				<Select name="fruit" form="external-fruit-form" defaultValue="banana">
+					<Select.Trigger>
+						<button type="button">
+							<Select.Value />
+						</button>
+					</Select.Trigger>
+					<Select.Options>{FRUIT_OPTIONS}</Select.Options>
+				</Select>
+				<form id="external-fruit-form" onSubmit={handleSubmit}>
+					<button type="submit">제출</button>
+					<button type="reset">초기화</button>
+				</form>
+			</div>
+			{output}
+		</div>
 	);
 };
