@@ -1,24 +1,40 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Tabs } from "./tabs";
+import { Tabs, type TabsRootProps } from "./tabs";
 
-const renderTabs = (props?: Partial<Parameters<typeof Tabs>[0]>) => {
+const TestTabs = (props: TabsRootProps) => (
+	<Tabs {...props}>
+		<Tabs.List aria-label="테스트 탭">
+			<Tabs.Item value="tab1">탭 1</Tabs.Item>
+			<Tabs.Item value="tab2">탭 2</Tabs.Item>
+			<Tabs.Item value="tab3">탭 3</Tabs.Item>
+		</Tabs.List>
+		<Tabs.Panel value="tab1">내용 1</Tabs.Panel>
+		<Tabs.Panel value="tab2">내용 2</Tabs.Panel>
+		<Tabs.Panel value="tab3">내용 3</Tabs.Panel>
+	</Tabs>
+);
+
+// Partial로 받으면 제어형의 필수 onChange가 빠져도 통과하므로 공개 타입 그대로 받는다.
+const renderTabs = (props: TabsRootProps = {}) => {
 	const user = userEvent.setup();
+	const view = render(<TestTabs {...props} />);
 
-	render(
-		<Tabs {...props}>
-			<Tabs.List aria-label="테스트 탭">
-				<Tabs.Item value="tab1">탭 1</Tabs.Item>
-				<Tabs.Item value="tab2">탭 2</Tabs.Item>
-				<Tabs.Item value="tab3">탭 3</Tabs.Item>
-			</Tabs.List>
-			<Tabs.Panel value="tab1">내용 1</Tabs.Panel>
-			<Tabs.Panel value="tab2">내용 2</Tabs.Panel>
-			<Tabs.Panel value="tab3">내용 3</Tabs.Panel>
-		</Tabs>,
-	);
+	return {
+		user,
+		rerender: (next: TabsRootProps) => view.rerender(<TestTabs {...next} />),
+	};
+};
 
-	return { user };
+const expectSelected = (label: string) => {
+	for (const tab of screen.getAllByRole("tab")) {
+		const isTarget = tab.textContent === label;
+		expect(tab).toHaveAttribute("aria-selected", String(isTarget));
+		expect(tab).toHaveAttribute("data-selected", String(isTarget));
+		expect(tab).toHaveAttribute("tabindex", isTarget ? "0" : "-1");
+	}
+	expect(screen.getByRole("tabpanel", { name: label })).toBeInTheDocument();
+	expect(screen.getAllByRole("tabpanel")).toHaveLength(1);
 };
 
 describe("Tabs", () => {
@@ -54,6 +70,130 @@ describe("Tabs", () => {
 		it("initialTab에 해당하는 탭이 초기부터 선택된다", () => {
 			renderTabs({ initialTab: "tab2" });
 			expect(screen.getByText("탭 2")).toHaveAttribute("aria-selected", "true");
+		});
+	});
+
+	describe("제어형 (value)", () => {
+		it("부모가 값을 유지하면 클릭은 통지만 하고 선택·패널은 그대로다", async () => {
+			const onChange = vi.fn();
+			const { user } = renderTabs({ value: "tab1", onChange });
+
+			await user.click(screen.getByText("탭 2"));
+
+			expect(onChange).toHaveBeenCalledExactlyOnceWith("tab2");
+			expect(screen.getByText("탭 2")).toHaveFocus();
+			expectSelected("탭 1");
+		});
+
+		it("방향키 이동도 요청마다 한 번 통지하고 포커스만 옮긴다", async () => {
+			const onChange = vi.fn();
+			const { user } = renderTabs({ value: "tab1", onChange });
+			await user.tab();
+
+			await user.keyboard("{ArrowRight}");
+
+			expect(onChange).toHaveBeenCalledExactlyOnceWith("tab2");
+			expect(screen.getByText("탭 2")).toHaveFocus();
+			expectSelected("탭 1");
+		});
+
+		it("부모가 값을 바꾸면 선택·탭 정지점·패널이 따라가고 추가 통지·포커스 이동은 없다", async () => {
+			const onChange = vi.fn();
+			const { user, rerender } = renderTabs({ value: "tab1", onChange });
+			await user.tab();
+			await user.keyboard("{ArrowRight}");
+			onChange.mockClear();
+
+			rerender({ value: "tab2", onChange });
+
+			expectSelected("탭 2");
+			expect(onChange).not.toHaveBeenCalled();
+			expect(screen.getByText("탭 2")).toHaveFocus();
+
+			rerender({ value: "tab3", onChange });
+
+			expectSelected("탭 3");
+			expect(screen.getByText("탭 2")).toHaveFocus();
+			expect(onChange).not.toHaveBeenCalled();
+		});
+	});
+
+	describe("비제어형 초기값", () => {
+		it.each([
+			["defaultValue", { defaultValue: "tab1" }, { defaultValue: "tab3" }],
+			["initialTab", { initialTab: "tab1" }, { initialTab: "tab3" }],
+		] as const)("%s를 다시 렌더해도 사용자가 고른 탭이 유지된다", async (_, first, next) => {
+			const onChange = vi.fn();
+			const { user, rerender } = renderTabs({ ...first, onChange });
+
+			await user.click(screen.getByText("탭 2"));
+			rerender({ ...next, onChange });
+
+			expectSelected("탭 2");
+
+			await user.click(screen.getByText("탭 2"));
+			expect(onChange).toHaveBeenCalledTimes(2);
+			expect(onChange).toHaveBeenLastCalledWith("tab2");
+		});
+
+		it("일치하는 탭이 없으면 패널 없이 첫 활성 탭으로 진입한다", async () => {
+			const user = userEvent.setup();
+
+			render(
+				<Tabs defaultValue="none">
+					<Tabs.List>
+						<Tabs.Item value="tab1" disabled>
+							탭 1
+						</Tabs.Item>
+						<Tabs.Item value="tab2">탭 2</Tabs.Item>
+					</Tabs.List>
+					<Tabs.Panel value="tab1">내용 1</Tabs.Panel>
+					<Tabs.Panel value="tab2">내용 2</Tabs.Panel>
+				</Tabs>,
+			);
+			await user.tab();
+
+			expect(screen.getByText("탭 2")).toHaveFocus();
+			expect(screen.queryByRole("tabpanel")).not.toBeInTheDocument();
+		});
+	});
+
+	describe("공개 타입", () => {
+		it("허용·거절 조합", () => {
+			const noop = (_: string) => {};
+			const allowed: TabsRootProps[] = [
+				{},
+				{ initialTab: "a" },
+				{ initialTab: "a", onChange: noop },
+				{ defaultValue: "a", onChange: noop },
+				{ value: "a", onChange: noop },
+				{ value: "", onChange: noop },
+			];
+
+			// @ts-expect-error value만 주면 부모가 반영할 수 없다.
+			const valueOnly: TabsRootProps = { value: "a" };
+			// @ts-expect-error 제어형에 defaultValue를 섞을 수 없다.
+			const withDefault: TabsRootProps = {
+				value: "a",
+				onChange: noop,
+				defaultValue: "b",
+			};
+			// @ts-expect-error 제어형에 initialTab을 섞을 수 없다.
+			const withInitial: TabsRootProps = {
+				value: "a",
+				onChange: noop,
+				initialTab: "b",
+			};
+			// @ts-expect-error 두 초기값을 함께 줄 수 없다.
+			const bothInitial: TabsRootProps = { defaultValue: "a", initialTab: "b" };
+
+			expect([
+				allowed,
+				valueOnly,
+				withDefault,
+				withInitial,
+				bothInitial,
+			]).toBeDefined();
 		});
 	});
 

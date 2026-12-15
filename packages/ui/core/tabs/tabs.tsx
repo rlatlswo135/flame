@@ -10,6 +10,10 @@ import {
 	useRef,
 	useState,
 } from "react";
+import {
+	type ControllableValueProps,
+	useControllableValue,
+} from "@/hooks/use-controllable-value";
 import { useCtx } from "@/hooks/use-ctx";
 import { useResolvedId } from "@/hooks/use-resolved-id";
 import {
@@ -18,9 +22,20 @@ import {
 	type TabsOrientation,
 } from "./context";
 
-export type TabsRootProps = {
-	initialTab?: string;
-	onChange?: (value: string) => void;
+/**
+ * 선택값은 제어형(`value` + `onChange`)이나 비제어형(`defaultValue`, 생략 시 `''`) 중 하나로 쓴다.
+ * 규칙은 `useControllableValue`를 따른다. `initialTab`은 `defaultValue`의 호환 별칭이며 둘 중 하나만 준다.
+ */
+type TabsValueProps =
+	| (ControllableValueProps<string> & { initialTab?: never })
+	| {
+			value?: never;
+			defaultValue?: never;
+			initialTab?: string;
+			onChange?: (value: string) => void;
+	  };
+
+export type TabsRootProps = TabsValueProps & {
 	/** 방향키 축. vertical이면 ↑/↓로 이동한다. */
 	orientation?: TabsOrientation;
 	/**
@@ -31,7 +46,9 @@ export type TabsRootProps = {
 };
 
 const TabsRoot = ({
-	initialTab = "",
+	value,
+	defaultValue,
+	initialTab,
 	onChange,
 	orientation = "horizontal",
 	activation = "auto",
@@ -39,13 +56,15 @@ const TabsRoot = ({
 }: PropsWithChildren<TabsRootProps>) => {
 	const baseId = useResolvedId();
 
-	const [selected, setSelected] = useState(initialTab);
+	const [selected, select] = useControllableValue(
+		{
+			value,
+			defaultValue: defaultValue ?? initialTab,
+			onChange,
+		} as ControllableValueProps<string>,
+		"",
+	);
 	const [fallbackTabStop, setFallbackTabStop] = useState<string | null>(null);
-
-	const select = (value: string) => {
-		setSelected(value);
-		onChange?.(value);
-	};
 
 	const getTabId = useCallback(
 		(value: string) => `${baseId}-tab-${toIdPart(value)}`,
