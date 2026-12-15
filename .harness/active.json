@@ -1,11 +1,11 @@
 {
-  "story": "S009",
-  "story_hash": "a903fc306b6b2bed3f156b79c62043bb5e5f8b24ba34154d0b67384808f63ff3",
+  "story": "S013",
+  "story_hash": "8089c7814b800438ebb581322b365c805a4570627bef4826cacf9c0fc584f081",
   "phase": "done",
-  "note": "자동 완료: 반영 qa(4·5·6·8 예제 onChange 표시, 45ff1c3) · 재검토 qa 0건 · vitest 227·tsc·biome·build 통과",
+  "note": "사용자 완료 확인: qa 지적 0·조건 2~5 PASS, 조건 1은 기존 configs TS5097(범위 밖)",
   "completion": {
-    "message_id": "20261214T090931739000Z-881d8fb897d9",
+    "message_id": "20261215T131248592000Z-6c37f074e586",
     "consolidation_required": true
   },
-  "updated": "2026-12-14T09:09:31.741Z"
+  "updated": "2026-12-15T13:12:48.593Z"
 }

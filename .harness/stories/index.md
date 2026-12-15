@@ -9,7 +9,7 @@
 - [S007 — Popover는 기본으로 포커스를 가두지 않고, `modal`을 주면 가둔다](S007/result.md) · 의존: 없음 · 완료
 - [S008 — Trigger 계열 자식에 준 핸들러와 ref가 라이브러리 동작과 함께 살아남는다(Popover·Tooltip·Select Trigger 포함)](S008/result.md) · 의존: S001 · 완료
 - [S009 — Select: Tab으로 고르고 넘어가기, disabled 옵션, `name`으로 폼 제출, render function에서도 포커스 복귀](S009/result.md) · 의존: 없음 · 완료
-- S013 — 값 관리 규칙(controlled·uncontrolled를 받는 방식: 기본값 prop 이름과 기존 `initial*`의 관계, 타입 모양, 공용 훅) 정하기 + Select uncontrolled 값과 폼 동작(`name`만으로 제출, 폼 reset 때 기본값 복원, controlled일 때 reset, `required`·`form` 재판단) · 의존: S009 · 예정
+- [S013 — 값 관리 규칙과 Select 비제어 값·폼 제출·초기화](S013/result.md) · 의존: S009 · 완료
 - S010 — Tabs RTL 방향키 반전과 controlled `value`(S013의 값 관리 규칙을 따른다) · 의존: S013 · 예정
 - S014 — 값 관리 규칙을 나머지 컴포넌트(Accordion·Dialog·Drawer·Funnel 등)에 적용: 컴포넌트별로 둘 다 받을지 한쪽만 받을지 정하고 이유를 남긴다 · 의존: S013 · 예정
 - S011 — Dialog/Drawer `useReturnFocus` 중복 여부 실제 브라우저 확인 후 정리 · 의존: S001 · 예정
