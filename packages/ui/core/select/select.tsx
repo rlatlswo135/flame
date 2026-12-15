@@ -18,6 +18,7 @@ import {
 	type PropsWithChildren,
 	type ReactNode,
 	useCallback,
+	useEffect,
 	useLayoutEffect,
 	useMemo,
 	useRef,
@@ -46,19 +47,25 @@ import { SelectContext } from "./context";
  * 규칙은 `useControllableValue`를 따른다.
  */
 export type SelectRootProps = ControllableValueProps<string> & {
-	/** 주면 현재 값이 이 이름으로 감싼 <form>의 제출 값에 실린다. */
+	/** 주면 현재 값이 이 이름으로 연결된 <form>의 제출 값에 실린다. */
 	name?: string;
+	/**
+	 * 연결할 <form>의 id. 주면 감싼 폼보다 우선하고, 그 id의 폼이 없으면 어느 폼에도 연결되지 않는다.
+	 * 생략하면 감싼 폼에 연결된다. 연결된 폼이 reset되면 비제어형은 기본값으로 돌아간다.
+	 */
+	form?: string;
 } & OmitUnion<FloatingBaseProps, "click" | "hover">;
 
 const SelectRoot = ({
 	value: valueProp,
 	defaultValue,
 	name,
+	form,
 	children,
 	onChange: onChangeProp,
 	...props
 }: PropsWithChildren<SelectRootProps>) => {
-	const [value, onChange] = useControllableValue(
+	const [value, onChange, resetValue] = useControllableValue(
 		{
 			value: valueProp,
 			defaultValue,
@@ -203,12 +210,24 @@ const SelectRoot = ({
 	};
 
 	const hasName = name !== undefined;
+	// 연결 폼을 찾는 데 쓰므로 마운트·언마운트를 리렌더로 알 수 있게 state로 둔다.
+	const [input, setInput] = useState<HTMLInputElement | null>(null);
+
+	useFormReset({ formId: form, input, trigger: triggerElement }, resetValue);
 
 	return (
 		<SelectContext value={ctx}>
 			{children}
-			{/* Root는 DOM을 만들지 않으므로 Select가 놓인 자리의 <form>에 속하는 hidden input으로 값을 싣는다. */}
-			{hasName && <input type="hidden" name={name} value={value} />}
+			{/* Root는 DOM을 만들지 않으므로 Select가 놓인 자리의 <form>(form이 있으면 그 폼)에 속하는 hidden input으로 값을 싣는다. */}
+			{hasName && (
+				<input
+					ref={setInput}
+					type="hidden"
+					name={name}
+					form={form}
+					value={value}
+				/>
+			)}
 		</SelectContext>
 	);
 };
@@ -277,6 +296,62 @@ const Label = ({
 			{children}
 		</span>
 	);
+};
+
+/**
+ * Select가 연결된 <form>을 찾는다.
+ * form id가 있으면 그 폼만(없으면 연결 안 됨), 없으면 hidden input이 속한 폼, 그것도 없으면 Trigger를 감싼 폼이다.
+ */
+const findConnectedForm = (
+	formId: string | undefined,
+	input: HTMLInputElement | null,
+	trigger: Element | null,
+): HTMLFormElement | null => {
+	if (formId !== undefined) {
+		const element = (trigger ?? input)?.ownerDocument.getElementById(formId);
+		return element instanceof HTMLFormElement ? element : null;
+	}
+
+	return input?.form ?? trigger?.closest("form") ?? null;
+};
+
+/**
+ * 연결된 폼이 reset되면 onReset을 부른다. React onReset 등에서 preventDefault()로 취소된 reset은 무시한다.
+ * 취소 여부는 전파가 끝나야 알 수 있으므로 reset 이벤트가 다 처리된 다음 태스크에서 확인한다.
+ */
+const useFormReset = (
+	{
+		formId,
+		input,
+		trigger,
+	}: {
+		formId: string | undefined;
+		input: HTMLInputElement | null;
+		trigger: Element | null;
+	},
+	onReset: () => void,
+) => {
+	useEffect(() => {
+		const form = findConnectedForm(formId, input, trigger);
+		if (!form) return;
+
+		const pendingTimers = new Set<ReturnType<typeof setTimeout>>();
+
+		const handleReset = (event: Event) => {
+			const timer = setTimeout(() => {
+				pendingTimers.delete(timer);
+				if (!event.defaultPrevented) onReset();
+			});
+			pendingTimers.add(timer);
+		};
+
+		form.addEventListener("reset", handleReset);
+
+		return () => {
+			form.removeEventListener("reset", handleReset);
+			for (const timer of pendingTimers) clearTimeout(timer);
+		};
+	}, [formId, input, trigger, onReset]);
 };
 
 /**

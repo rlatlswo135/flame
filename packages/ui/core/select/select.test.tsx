@@ -1,4 +1,11 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+	act,
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+	within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { Select, type SelectRootProps } from "./select";
@@ -987,6 +994,286 @@ describe("Select", () => {
 			expect(onSubmit).toHaveBeenCalledOnce();
 			const [data] = onSubmit.mock.calls[0];
 			expect([...data.keys()]).toEqual([]);
+		});
+	});
+	describe("폼 연결과 초기화", () => {
+		const FRUITS = (
+			<Select.Options>
+				<Select.Option value="apple">사과</Select.Option>
+				<Select.Option value="banana">바나나</Select.Option>
+				<Select.Option value="disabled" disabled>
+					품절
+				</Select.Option>
+				<Select.Option value="cherry">체리</Select.Option>
+			</Select.Options>
+		);
+
+		const FruitTrigger = () => (
+			<Select.Trigger>
+				<button type="button" data-testid="trigger">
+					<Select.Value>
+						{(value) => (value === "" ? "선택" : value)}
+					</Select.Value>
+				</button>
+			</Select.Trigger>
+		);
+
+		const submitted = (form: HTMLFormElement) =>
+			new FormData(form).getAll("fruit");
+
+		const getForm = (testId: string) =>
+			screen.getByTestId(testId) as HTMLFormElement;
+
+		const getHiddenInput = (container: HTMLElement) =>
+			container.querySelector('input[type="hidden"]');
+
+		const choose = async (
+			user: ReturnType<typeof userEvent.setup>,
+			name: string,
+		) => {
+			await user.click(screen.getByTestId("trigger"));
+			await user.click(screen.getByRole("option", { name }));
+		};
+
+		const isSelected = (name: string) =>
+			screen.getByRole("option", { name }).getAttribute("aria-selected") ===
+			"true";
+
+		// reset 처리는 이벤트가 끝난 다음 태스크에서 반영된다.
+		const resetForm = async (
+			user: ReturnType<typeof userEvent.setup>,
+			testId: string,
+		) => {
+			await user.click(within(getForm(testId)).getByText("초기화"));
+			await act(() => new Promise((resolve) => setTimeout(resolve)));
+		};
+
+		it("name만 주면 빈 값으로 시작해 선택값이 제출되고, 초기화하면 빈 값으로 돌아간다", async () => {
+			const user = userEvent.setup();
+			render(
+				<form data-testid="form">
+					<Select name="fruit">
+						<FruitTrigger />
+						{FRUITS}
+					</Select>
+					<button type="reset">초기화</button>
+				</form>,
+			);
+			const form = getForm("form");
+			const trigger = screen.getByTestId("trigger");
+
+			expect(trigger).toHaveTextContent("선택");
+			expect(submitted(form)).toEqual([""]);
+
+			await choose(user, "체리");
+			await user.click(trigger);
+			expect(trigger).toHaveTextContent("cherry");
+			expect(isSelected("체리")).toBe(true);
+			await user.keyboard("{Escape}");
+			expect(submitted(form)).toEqual(["cherry"]);
+
+			await resetForm(user, "form");
+			expect(trigger).toHaveTextContent("선택");
+			expect(submitted(form)).toEqual([""]);
+		});
+
+		it("비제어형 초기화는 첫 마운트의 defaultValue로 돌아가고 통지하지 않는다", async () => {
+			const user = userEvent.setup();
+			const onChange = vi.fn();
+			const Fixture = ({ defaultValue }: { defaultValue: string }) => (
+				<form data-testid="form">
+					<Select name="fruit" defaultValue={defaultValue} onChange={onChange}>
+						<FruitTrigger />
+						{FRUITS}
+					</Select>
+					<button type="reset">초기화</button>
+				</form>
+			);
+			const { rerender } = render(<Fixture defaultValue="banana" />);
+
+			await choose(user, "체리");
+			rerender(<Fixture defaultValue="apple" />);
+			expect(screen.getByTestId("trigger")).toHaveTextContent("cherry");
+			expect(onChange).toHaveBeenCalledTimes(1);
+
+			await resetForm(user, "form");
+			expect(screen.getByTestId("trigger")).toHaveTextContent("banana");
+			expect(submitted(getForm("form"))).toEqual(["banana"]);
+			expect(onChange).toHaveBeenCalledTimes(1);
+		});
+
+		it("제어형은 초기화해도 부모 값을 유지하고, 부모가 onReset에서 바꾼 값을 따른다", async () => {
+			const user = userEvent.setup();
+			const onChange = vi.fn();
+			let resetTo: string | null = null;
+			const Fixture = () => {
+				const [value, setValue] = useState("banana");
+				const handleChange = (next: string) => {
+					onChange(next);
+					setValue(next);
+				};
+				return (
+					<form
+						data-testid="form"
+						onReset={() => {
+							if (resetTo !== null) setValue(resetTo);
+						}}
+					>
+						<Select name="fruit" value={value} onChange={handleChange}>
+							<FruitTrigger />
+							{FRUITS}
+						</Select>
+						<button type="reset">초기화</button>
+					</form>
+				);
+			};
+			render(<Fixture />);
+
+			await choose(user, "체리");
+			await resetForm(user, "form");
+			expect(screen.getByTestId("trigger")).toHaveTextContent("cherry");
+			expect(submitted(getForm("form"))).toEqual(["cherry"]);
+
+			resetTo = "apple";
+			await resetForm(user, "form");
+			expect(screen.getByTestId("trigger")).toHaveTextContent("apple");
+			expect(submitted(getForm("form"))).toEqual(["apple"]);
+			expect(onChange).toHaveBeenCalledTimes(1);
+		});
+
+		it("외부 폼을 지정하면 그 폼에만 제출되고, 그 폼의 취소되지 않은 reset에만 복원된다", async () => {
+			const user = userEvent.setup();
+			let cancelReset = true;
+			render(
+				<>
+					<form
+						id="external"
+						data-testid="external"
+						onReset={(event) => {
+							if (cancelReset) event.preventDefault();
+						}}
+					>
+						<button type="reset">초기화</button>
+					</form>
+					<form data-testid="wrapping">
+						<Select name="fruit" form="external" defaultValue="banana">
+							<FruitTrigger />
+							{FRUITS}
+						</Select>
+						<button type="reset">초기화</button>
+					</form>
+				</>,
+			);
+			const trigger = screen.getByTestId("trigger");
+
+			await choose(user, "체리");
+			expect(submitted(getForm("external"))).toEqual(["cherry"]);
+			// 감싼 폼에서 빠지는 것은 form 속성의 브라우저 동작이다(jsdom은 form 속성을 무시한다).
+			expect(getHiddenInput(getForm("wrapping"))).toHaveAttribute(
+				"form",
+				"external",
+			);
+
+			await resetForm(user, "wrapping");
+			expect(trigger).toHaveTextContent("cherry");
+
+			await resetForm(user, "external");
+			expect(trigger).toHaveTextContent("cherry");
+			expect(submitted(getForm("external"))).toEqual(["cherry"]);
+
+			cancelReset = false;
+			await resetForm(user, "external");
+			expect(trigger).toHaveTextContent("banana");
+			expect(submitted(getForm("external"))).toEqual(["banana"]);
+		});
+
+		it("연결 폼이 바뀌면 이전 폼에서 예약한 초기화를 모두 취소한다", async () => {
+			const user = userEvent.setup();
+			const Fixture = ({ form }: { form: string }) => (
+				<>
+					<form id="previous" data-testid="previous" />
+					<form id="next" data-testid="next">
+						<button type="reset">초기화</button>
+					</form>
+					<Select form={form} defaultValue="banana">
+						<FruitTrigger />
+						{FRUITS}
+					</Select>
+				</>
+			);
+			const { rerender } = render(<Fixture form="previous" />);
+			const trigger = screen.getByTestId("trigger");
+			await choose(user, "체리");
+
+			fireEvent.reset(getForm("previous"));
+			fireEvent.reset(getForm("previous"));
+			rerender(<Fixture form="next" />);
+			await act(() => new Promise((resolve) => setTimeout(resolve)));
+
+			expect(trigger).toHaveTextContent("cherry");
+			await resetForm(user, "next");
+			expect(trigger).toHaveTextContent("banana");
+		});
+
+		it("지정한 id의 폼이 없으면 어느 폼의 제출·초기화에도 참여하지 않는다", async () => {
+			const user = userEvent.setup();
+			render(
+				<>
+					<form id="external" data-testid="external">
+						<button type="reset">초기화</button>
+					</form>
+					<form data-testid="wrapping">
+						<Select name="fruit" form="missing" defaultValue="banana">
+							<FruitTrigger />
+							{FRUITS}
+						</Select>
+						<button type="reset">초기화</button>
+					</form>
+				</>,
+			);
+
+			await choose(user, "체리");
+			expect(submitted(getForm("external"))).toEqual([]);
+			// 없는 id를 가리키는 form 속성은 브라우저에서 어느 폼에도 속하지 않는다(jsdom은 form 속성을 무시한다).
+			expect(getHiddenInput(getForm("wrapping"))).toHaveAttribute(
+				"form",
+				"missing",
+			);
+
+			await resetForm(user, "external");
+			await resetForm(user, "wrapping");
+			expect(screen.getByTestId("trigger")).toHaveTextContent("cherry");
+		});
+
+		it.each([
+			{ label: "외부 폼", form: "external", resetTarget: "external" },
+			{ label: "Trigger를 감싼 폼", form: undefined, resetTarget: "wrapping" },
+		])("name 없이 $label에 연결되면 초기화로 복원되고 제출 항목은 없다", async ({
+			form,
+			resetTarget,
+		}) => {
+			const user = userEvent.setup();
+			render(
+				<>
+					<form id="external" data-testid="external">
+						<button type="reset">초기화</button>
+					</form>
+					<form data-testid="wrapping">
+						<Select form={form} defaultValue="banana">
+							<FruitTrigger />
+							{FRUITS}
+						</Select>
+						<button type="reset">초기화</button>
+					</form>
+				</>,
+			);
+
+			await choose(user, "체리");
+			await resetForm(user, resetTarget);
+
+			expect(screen.getByTestId("trigger")).toHaveTextContent("banana");
+			expect([...new FormData(getForm("external")).keys()]).toEqual([]);
+			expect([...new FormData(getForm("wrapping")).keys()]).toEqual([]);
 		});
 	});
 });
