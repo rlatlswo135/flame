@@ -13,7 +13,6 @@ import type { ElementFnChildren } from "@/core/types";
 import { useCtx } from "@/hooks/use-ctx";
 import { useOutsidePress } from "@/hooks/use-outside-press";
 import { useResolvedId } from "@/hooks/use-resolved-id";
-import { useReturnFocus } from "@/hooks/use-return-focus";
 import { cloneSingleElement } from "../utils";
 import { DialogContext } from "./context";
 
@@ -39,10 +38,8 @@ const DialogRoot = ({
 	const [isOpen, setIsOpen] = useState(false);
 	const [titleId, setTitleId] = useState<string | null>(null);
 	const [descriptionId, setDescriptionId] = useState<string | null>(null);
-	const returnFocus = useReturnFocus();
 
 	const open = () => {
-		returnFocus.capture();
 		if (!keepMounted) setIsOpen(true);
 
 		dialog.current?.showModal();
@@ -67,7 +64,6 @@ const DialogRoot = ({
 		closeOutside,
 		keepMounted,
 		contentId,
-		restoreFocus: returnFocus.restore,
 	};
 
 	return <DialogContext value={context}>{children}</DialogContext>;
@@ -116,7 +112,6 @@ const Content = ({
 
 	const handleClose = () => {
 		if (!ctx.keepMounted) ctx.setIsOpen(false);
-		ctx.restoreFocus();
 		ctx?.onClose?.();
 	};
 

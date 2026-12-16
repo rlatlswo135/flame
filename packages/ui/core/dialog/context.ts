@@ -10,7 +10,6 @@ type DialogContextValue = {
 	contentId: string;
 	open: () => void;
 	close: () => void;
-	restoreFocus: () => void;
 	isOpen: boolean;
 	setIsOpen: Dispatch<SetStateAction<boolean>>;
 	titleId: string | null;
