@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Accordion } from "flame-ui";
-import { InitialOpenExample } from "./accordion.examples";
+import { ControlledExample, InitialOpenExample } from "./accordion.examples";
 
 type Story = StoryObj<typeof meta>;
 
@@ -134,6 +134,24 @@ export const CustomControls: Story = {
 			</Accordion.Item>
 		</Accordion>
 	),
+};
+
+export const Controlled: Story = {
+	parameters: {
+		docs: {
+			description: {
+				story:
+					'Parent-controlled open items via `value` + `onChange`. Each Item needs a unique `value` key. Toggle "parent accepts requests" off to reject: the request is counted but the display does not change. Parent buttons change the value directly without a request.',
+			},
+			source: {
+				code: `
+<Accordion single value={value} onChange={setValue}>
+  <Accordion.Item value="a">...</Accordion.Item>
+</Accordion>`,
+			},
+		},
+	},
+	render: () => <ControlledExample />,
 };
 
 export default meta;

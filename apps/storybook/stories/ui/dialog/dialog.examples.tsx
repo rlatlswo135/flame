@@ -1,5 +1,6 @@
 import { Dialog } from "flame-ui";
 import { useRef, useState } from "react";
+import { RequestPanel, useRequestLog } from "../controlled-panel";
 
 export const KeepMountedExample = () => {
 	const [count, setCount] = useState(0);
@@ -43,5 +44,81 @@ export const ChildHandlerAndRefExample = () => {
 			</button>
 			<output>클릭 횟수: {clickCount}</output>
 		</div>
+	);
+};
+
+const ControlledDialog = ({
+	initialOpen,
+	onRemount,
+}: {
+	initialOpen: boolean;
+	onRemount: (initialOpen: boolean) => void;
+}) => {
+	const [open, setOpen] = useState(initialOpen);
+	const [events, setEvents] = useState({ onOpen: 0, onClose: 0 });
+	const log = useRequestLog<boolean>();
+
+	// 모달이 열리면 바깥을 누를 수 없으므로 같은 패널을 안팎에 둔다.
+	const panel = (
+		<RequestPanel {...log}>
+			<button type="button" onClick={() => setOpen(true)}>
+				parent: open
+			</button>
+			<button type="button" onClick={() => setOpen(false)}>
+				parent: close
+			</button>
+		</RequestPanel>
+	);
+	const status = (
+		<output>
+			open: {String(open)} · onOpen {events.onOpen} · onClose {events.onClose}
+		</output>
+	);
+
+	return (
+		<div style={{ display: "grid", gap: 8 }}>
+			{status}
+			{panel}
+			<button type="button" onClick={() => onRemount(!initialOpen)}>
+				remount with open={String(!initialOpen)}
+			</button>
+			<Dialog
+				open={open}
+				onOpenChange={(next) => {
+					log.record(next);
+					if (log.accept) setOpen(next);
+				}}
+				closeOutside
+				onOpen={() => setEvents((e) => ({ ...e, onOpen: e.onOpen + 1 }))}
+				onClose={() => setEvents((e) => ({ ...e, onClose: e.onClose + 1 }))}
+			>
+				<Dialog.Trigger>
+					<button type="button">open dialog</button>
+				</Dialog.Trigger>
+				<Dialog.Content>
+					<Dialog.Title>Controlled dialog</Dialog.Title>
+					<div style={{ display: "grid", gap: 8 }}>
+						{status}
+						{panel}
+						<Dialog.Closer>
+							<button type="button">close dialog</button>
+						</Dialog.Closer>
+					</div>
+				</Dialog.Content>
+			</Dialog>
+		</div>
+	);
+};
+
+export const ControlledExample = () => {
+	const [mount, setMount] = useState({ key: 0, initialOpen: false });
+	return (
+		<ControlledDialog
+			key={mount.key}
+			initialOpen={mount.initialOpen}
+			onRemount={(initialOpen) =>
+				setMount((m) => ({ key: m.key + 1, initialOpen }))
+			}
+		/>
 	);
 };

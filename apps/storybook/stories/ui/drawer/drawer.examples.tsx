@@ -1,5 +1,6 @@
 import { Drawer } from "flame-ui";
-import type { CSSProperties } from "react";
+import { type CSSProperties, useState } from "react";
+import { RequestPanel, useRequestLog } from "../controlled-panel";
 
 type Placement = "top" | "right" | "bottom" | "left";
 
@@ -141,3 +142,90 @@ export const FormExample = () => (
 		</Drawer.Content>
 	</Drawer>
 );
+
+const ControlledDrawer = ({
+	initialOpen,
+	onRemount,
+}: {
+	initialOpen: boolean;
+	onRemount: (initialOpen: boolean) => void;
+}) => {
+	const [open, setOpen] = useState(initialOpen);
+	const [events, setEvents] = useState({ onOpen: 0, onClose: 0 });
+	const log = useRequestLog<boolean>();
+
+	// 퇴장(기본 250ms)이 끝나기 전에 다시 연다.
+	const closeThenReopen = () => {
+		setOpen(false);
+		setTimeout(() => setOpen(true), 100);
+	};
+
+	// 모달이 열리면 바깥을 누를 수 없으므로 같은 패널을 안팎에 둔다.
+	const panel = (
+		<RequestPanel {...log}>
+			<button type="button" onClick={() => setOpen(true)}>
+				parent: open
+			</button>
+			<button type="button" onClick={() => setOpen(false)}>
+				parent: close
+			</button>
+			<button type="button" onClick={closeThenReopen}>
+				parent: close, reopen in 100ms
+			</button>
+		</RequestPanel>
+	);
+	const status = (
+		<output>
+			open: {String(open)} · onOpen {events.onOpen} · onClose {events.onClose}
+		</output>
+	);
+
+	return (
+		<div style={{ display: "grid", gap: 8 }}>
+			{status}
+			{panel}
+			<button type="button" onClick={() => onRemount(!initialOpen)}>
+				remount with open={String(!initialOpen)}
+			</button>
+			<Drawer
+				open={open}
+				onOpenChange={(next) => {
+					log.record(next);
+					if (log.accept) setOpen(next);
+				}}
+				closeOutside
+				onOpen={() => setEvents((e) => ({ ...e, onOpen: e.onOpen + 1 }))}
+				onClose={() => setEvents((e) => ({ ...e, onClose: e.onClose + 1 }))}
+			>
+				<Drawer.Trigger>
+					<button type="button">open drawer</button>
+				</Drawer.Trigger>
+				<Drawer.Content
+					style={{ ...baseContentStyle, ...PLACEMENT_SIZE.right }}
+				>
+					<Drawer.Title>Controlled drawer</Drawer.Title>
+					<div style={{ display: "grid", gap: 8 }}>
+						{status}
+						{panel}
+						<Drawer.Closer>
+							<button type="button">close drawer</button>
+						</Drawer.Closer>
+					</div>
+				</Drawer.Content>
+			</Drawer>
+		</div>
+	);
+};
+
+export const ControlledExample = () => {
+	const [mount, setMount] = useState({ key: 0, initialOpen: false });
+	return (
+		<ControlledDrawer
+			key={mount.key}
+			initialOpen={mount.initialOpen}
+			onRemount={(initialOpen) =>
+				setMount((m) => ({ key: m.key + 1, initialOpen }))
+			}
+		/>
+	);
+};

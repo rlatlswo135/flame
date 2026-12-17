@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Drawer } from "flame-ui";
 import {
 	baseContentStyle,
+	ControlledExample,
 	CustomControlsExample,
 	DefaultExample,
 	FormExample,
@@ -205,6 +206,24 @@ export const Nested: Story = {
 		},
 	},
 	render: () => <NestedExample />,
+};
+
+export const Controlled: Story = {
+	parameters: {
+		docs: {
+			description: {
+				story:
+					'Parent-controlled open state via `open` + `onOpenChange`, same rules as Dialog. A rejected close does not play the exit animation. "close, reopen in 100ms" reverts during the exit animation: the drawer stays open with no extra `onOpen`/`onClose`.',
+			},
+			source: {
+				code: `
+<Drawer open={open} onOpenChange={setOpen}>
+  ...
+</Drawer>`,
+			},
+		},
+	},
+	render: () => <ControlledExample />,
 };
 
 export default meta;

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Funnel } from "flame-ui";
 import { useState } from "react";
-import { FormExample } from "./funnel.examples";
+import { ControlledExample, FormExample } from "./funnel.examples";
 
 type Story = StoryObj<typeof meta>;
 
@@ -224,6 +224,24 @@ export const ConditionalStep: Story = {
 			</div>
 		);
 	},
+};
+
+export const Controlled: Story = {
+	parameters: {
+		docs: {
+			description: {
+				story:
+					"Parent-controlled step via `value` + `onChange`. Prev/Next/jump only request; the parent decides. An invalid value renders no step. Parent buttons change the value directly without a request.",
+			},
+			source: {
+				code: `
+<Funnel value={step} onChange={setStep}>
+  <Funnel.Step>...</Funnel.Step>
+</Funnel>`,
+			},
+		},
+	},
+	render: () => <ControlledExample />,
 };
 
 export default meta;

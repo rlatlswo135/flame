@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Dialog } from "flame-ui";
 import {
 	ChildHandlerAndRefExample,
+	ControlledExample,
 	KeepMountedExample,
 } from "./dialog.examples";
 
@@ -203,6 +204,24 @@ export const ChildHandlerAndRef: Story = {
 		},
 	},
 	render: () => <ChildHandlerAndRefExample />,
+};
+
+export const Controlled: Story = {
+	parameters: {
+		docs: {
+			description: {
+				story:
+					'Parent-controlled open state via `open` + `onOpenChange`. Trigger requests `true`; Closer, Esc and outside click request `false`. Toggle "parent accepts requests" off (also inside the dialog) to reject: a rejected close keeps the dialog and focus. `onOpen`/`onClose` count only real transitions. Use remount to start with `open=true`.',
+			},
+			source: {
+				code: `
+<Dialog open={open} onOpenChange={setOpen}>
+  ...
+</Dialog>`,
+			},
+		},
+	},
+	render: () => <ControlledExample />,
 };
 
 export default meta;
