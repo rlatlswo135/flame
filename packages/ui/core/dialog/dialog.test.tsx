@@ -1,7 +1,11 @@
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRef, useState } from "react";
-import { Dialog } from "./dialog";
+import {
+	Dialog,
+	type DialogContentProps,
+	type DialogRootProps,
+} from "./dialog";
 
 const renderDialog = (props?: Parameters<typeof Dialog>[0]) => {
 	const user = userEvent.setup();
@@ -361,6 +365,274 @@ describe("Dialog", () => {
 			await user.click(screen.getByText("열기"));
 			await user.click(screen.getByText("custom close"));
 			expect(screen.getByTestId("dialog").hasAttribute("open")).toBe(false);
+		});
+	});
+	describe("제어형", () => {
+		type Calls = {
+			onRequest: (open: boolean) => void;
+			onOpen: () => void;
+			onClose: () => void;
+		};
+
+		// 부모가 accept일 때만 요청을 반영한다. 요청값은 onRequest로 모은다.
+		const Controlled = ({
+			accept,
+			initial = false,
+			closeOutside,
+			onCancel,
+			calls,
+		}: {
+			accept: boolean;
+			initial?: boolean;
+			closeOutside?: boolean;
+			onCancel?: DialogContentProps["onCancel"];
+			calls: Calls;
+		}) => {
+			const [open, setOpen] = useState(initial);
+			return (
+				<>
+					<button type="button" onClick={() => setOpen(false)}>
+						부모: 닫기
+					</button>
+					<Dialog
+						open={open}
+						onOpenChange={(next) => {
+							calls.onRequest(next);
+							if (accept) setOpen(next);
+						}}
+						closeOutside={closeOutside}
+						onOpen={calls.onOpen}
+						onClose={calls.onClose}
+					>
+						<Dialog.Trigger>
+							<button type="button">열기</button>
+						</Dialog.Trigger>
+						<Dialog.Content data-testid="dialog" onCancel={onCancel}>
+							<p>다이얼로그 내용</p>
+							<Dialog.Closer>
+								<button type="button">닫기</button>
+							</Dialog.Closer>
+						</Dialog.Content>
+					</Dialog>
+				</>
+			);
+		};
+
+		const setup = (props: Omit<Parameters<typeof Controlled>[0], "calls">) => {
+			const user = userEvent.setup();
+			const calls = { onRequest: vi.fn(), onOpen: vi.fn(), onClose: vi.fn() };
+			const view = render(<Controlled {...props} calls={calls} />);
+			const rerender = (
+				next: Omit<Parameters<typeof Controlled>[0], "calls">,
+			) => view.rerender(<Controlled {...next} calls={calls} />);
+			return { user, calls, rerender };
+		};
+
+		const isShown = () => screen.getByTestId("dialog").hasAttribute("open");
+		const pressEscape = (cancelable = true) =>
+			fireEvent(
+				screen.getByTestId("dialog"),
+				new Event("cancel", { cancelable }),
+			);
+
+		it("열기를 거절하면 닫힌 채 onOpen이 없고, 반영하면 열리며 onOpen이 한 번이다", async () => {
+			const { user, calls, rerender } = setup({ accept: false });
+
+			await user.click(screen.getByText("열기"));
+			expect(calls.onRequest).toHaveBeenCalledExactlyOnceWith(true);
+			expect(isShown()).toBe(false);
+			expect(calls.onOpen).not.toHaveBeenCalled();
+
+			rerender({ accept: true });
+			await user.click(screen.getByText("열기"));
+			expect(calls.onRequest).toHaveBeenCalledTimes(2);
+			expect(isShown()).toBe(true);
+			expect(calls.onOpen).toHaveBeenCalledOnce();
+		});
+
+		it("Closer 닫기를 거절하면 열린 채 포커스와 onClose가 그대로이고, 반영하면 onClose가 한 번이다", async () => {
+			const { user, calls, rerender } = setup({ accept: true });
+			await user.click(screen.getByText("열기"));
+
+			rerender({ accept: false });
+			const closer = screen.getByText("닫기");
+			await user.click(closer);
+			expect(calls.onRequest).toHaveBeenLastCalledWith(false);
+			expect(isShown()).toBe(true);
+			expect(closer).toHaveFocus();
+			expect(calls.onClose).not.toHaveBeenCalled();
+
+			rerender({ accept: true });
+			await user.click(screen.getByText("닫기"));
+			expect(isShown()).toBe(false);
+			expect(calls.onClose).toHaveBeenCalledOnce();
+			expect(calls.onRequest).toHaveBeenCalledTimes(3);
+		});
+
+		it("Esc는 닫기를 한 번 요청하고, 거절하면 열린 채 남는다", async () => {
+			const { user, calls, rerender } = setup({ accept: true });
+			await user.click(screen.getByText("열기"));
+			calls.onRequest.mockClear();
+
+			rerender({ accept: false });
+			pressEscape();
+			expect(calls.onRequest).toHaveBeenCalledExactlyOnceWith(false);
+			expect(isShown()).toBe(true);
+			expect(calls.onClose).not.toHaveBeenCalled();
+
+			rerender({ accept: true });
+			pressEscape();
+			expect(isShown()).toBe(false);
+			expect(calls.onClose).toHaveBeenCalledOnce();
+		});
+
+		it("허용된 바깥 클릭은 닫기를 요청하고, closeOutside=false면 요청하지 않는다", async () => {
+			const { user, calls, rerender } = setup({
+				accept: false,
+				initial: true,
+				closeOutside: false,
+			});
+			const dialog = screen.getByTestId("dialog");
+			vi.spyOn(dialog, "getBoundingClientRect").mockReturnValue(DIALOG_RECT);
+
+			await user.pointer({
+				keys: "[MouseLeft]",
+				target: dialog,
+				coords: toCoords(BACKDROP),
+			});
+			expect(calls.onRequest).not.toHaveBeenCalled();
+
+			rerender({ accept: false, initial: true, closeOutside: true });
+			await user.pointer({
+				keys: "[MouseLeft]",
+				target: dialog,
+				coords: toCoords(BACKDROP),
+			});
+			expect(calls.onRequest).toHaveBeenCalledExactlyOnceWith(false);
+			expect(isShown()).toBe(true);
+		});
+
+		it("초기 open=true면 onOpen이 한 번이고, 부모가 직접 닫으면 요청 없이 닫힌다", async () => {
+			const { user, calls } = setup({ accept: true, initial: true });
+			expect(isShown()).toBe(true);
+			expect(screen.getByText("다이얼로그 내용")).toBeInTheDocument();
+			expect(calls.onOpen).toHaveBeenCalledOnce();
+
+			await user.click(screen.getByText("부모: 닫기", { ignore: "dialog *" }));
+			expect(isShown()).toBe(false);
+			expect(calls.onRequest).not.toHaveBeenCalled();
+			expect(calls.onClose).toHaveBeenCalledOnce();
+		});
+
+		it("Content의 onCancel이 먼저 preventDefault하면 요청 없이 열린 채 남는다", () => {
+			const { calls } = setup({
+				accept: true,
+				initial: true,
+				onCancel: (event) => event.preventDefault(),
+			});
+
+			pressEscape();
+			expect(calls.onRequest).not.toHaveBeenCalled();
+			expect(isShown()).toBe(true);
+		});
+
+		it("브라우저가 강제로 닫으면(취소 불가 Esc) 한 번 요청하고, 거절하면 다시 열고 onClose가 없다", () => {
+			const { calls } = setup({ accept: false, initial: true });
+			const dialog = screen.getByTestId("dialog") as HTMLDialogElement;
+
+			pressEscape(false);
+			act(() => dialog.close());
+			expect(calls.onRequest).toHaveBeenCalledExactlyOnceWith(false);
+			expect(isShown()).toBe(true);
+			expect(calls.onClose).not.toHaveBeenCalled();
+		});
+	});
+
+	describe("중첩", () => {
+		it("제어형 내부 모달에서 Esc를 누르면 내부만 닫기를 한 번 요청한다", () => {
+			const outerRequest = vi.fn();
+			const innerRequest = vi.fn();
+
+			render(
+				<Dialog open onOpenChange={outerRequest}>
+					<Dialog.Content data-testid="outer">
+						<Dialog open onOpenChange={innerRequest}>
+							<Dialog.Content data-testid="inner">
+								<p>내부</p>
+							</Dialog.Content>
+						</Dialog>
+					</Dialog.Content>
+				</Dialog>,
+			);
+
+			fireEvent(
+				screen.getByTestId("inner"),
+				new Event("cancel", { cancelable: true }),
+			);
+			expect(innerRequest).toHaveBeenCalledExactlyOnceWith(false);
+			expect(outerRequest).not.toHaveBeenCalled();
+		});
+
+		it("비제어 내부 모달이 닫혀도 외부 onClose는 없다", async () => {
+			const user = userEvent.setup();
+			const outerClose = vi.fn();
+			const innerClose = vi.fn();
+
+			render(
+				<Dialog onClose={outerClose}>
+					<Dialog.Trigger>
+						<button type="button">외부 열기</button>
+					</Dialog.Trigger>
+					<Dialog.Content data-testid="outer">
+						<Dialog onClose={innerClose}>
+							<Dialog.Trigger>
+								<button type="button">내부 열기</button>
+							</Dialog.Trigger>
+							<Dialog.Content data-testid="inner">
+								<Dialog.Closer>
+									<button type="button">내부 닫기</button>
+								</Dialog.Closer>
+							</Dialog.Content>
+						</Dialog>
+					</Dialog.Content>
+				</Dialog>,
+			);
+
+			await user.click(screen.getByText("외부 열기"));
+			await user.click(screen.getByText("내부 열기"));
+			await user.click(screen.getByText("내부 닫기"));
+			expect(innerClose).toHaveBeenCalledOnce();
+			expect(outerClose).not.toHaveBeenCalled();
+			expect(screen.getByTestId("outer").hasAttribute("open")).toBe(true);
+		});
+	});
+
+	describe("비제어 Esc", () => {
+		it("cancel을 막지 않아 네이티브 닫기를 그대로 둔다", async () => {
+			const { user } = renderDialog();
+			await user.click(screen.getByText("열기"));
+			const cancel = new Event("cancel", { cancelable: true });
+			fireEvent(screen.getByTestId("dialog"), cancel);
+			expect(cancel.defaultPrevented).toBe(false);
+		});
+	});
+
+	describe("공개 타입", () => {
+		it("허용·거절 조합", () => {
+			const allowed: DialogRootProps[] = [
+				{},
+				{ closeOutside: true, onOpen: () => {}, onClose: () => {} },
+				{ open: false, onOpenChange: (_: boolean) => {} },
+			];
+
+			// @ts-expect-error open만 주면 부모가 반영할 수 없다.
+			const openOnly: DialogRootProps = { open: true };
+			// @ts-expect-error onOpenChange만 주는 비제어 알림은 없다.
+			const onOpenChangeOnly: DialogRootProps = { onOpenChange: () => {} };
+			// @ts-expect-error 새 defaultOpen은 두지 않는다.
+			const defaultOpen: DialogRootProps = { defaultOpen: true };
+
+			expect([allowed, openOnly, onOpenChangeOnly, defaultOpen]).toBeDefined();
 		});
 	});
 });
