@@ -1,6 +1,7 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Drawer } from "./drawer";
+import { useState } from "react";
+import { Drawer, type DrawerProps } from "./drawer";
 
 beforeEach(() => {
 	HTMLDialogElement.prototype.showModal = vi.fn(function (
@@ -414,6 +415,342 @@ describe("Drawer", () => {
 			expect(
 				screen.getByTestId("inner-drawer").getAttribute("aria-labelledby"),
 			).toBe(screen.getByText("내부 제목").id);
+		});
+	});
+
+	describe("제어형", () => {
+		type Calls = {
+			onRequest: (open: boolean) => void;
+			onOpen: () => void;
+			onClose: () => void;
+		};
+
+		// 부모가 accept일 때만 요청을 반영한다. 요청값은 onRequest로 모은다.
+		const Controlled = ({
+			accept,
+			initial = false,
+			closeOutside,
+			calls,
+		}: {
+			accept: boolean;
+			initial?: boolean;
+			closeOutside?: boolean;
+			calls: Calls;
+		}) => {
+			const [open, setOpen] = useState(initial);
+			return (
+				<>
+					<button type="button" onClick={() => setOpen(false)}>
+						부모: 닫기
+					</button>
+					<button type="button" onClick={() => setOpen(true)}>
+						부모: 열기
+					</button>
+					<Drawer
+						open={open}
+						onOpenChange={(next) => {
+							calls.onRequest(next);
+							if (accept) setOpen(next);
+						}}
+						closeOutside={closeOutside}
+						onOpen={calls.onOpen}
+						onClose={calls.onClose}
+					>
+						<Drawer.Trigger>
+							<button type="button">열기</button>
+						</Drawer.Trigger>
+						<Drawer.Content data-testid="drawer">
+							<p>드로어 내용</p>
+							<Drawer.Closer>
+								<button type="button">닫기</button>
+							</Drawer.Closer>
+						</Drawer.Content>
+					</Drawer>
+				</>
+			);
+		};
+
+		const setup = (props: Omit<Parameters<typeof Controlled>[0], "calls">) => {
+			const user = userEvent.setup();
+			const calls = { onRequest: vi.fn(), onOpen: vi.fn(), onClose: vi.fn() };
+			const view = render(<Controlled {...props} calls={calls} />);
+			const rerender = (
+				next: Omit<Parameters<typeof Controlled>[0], "calls">,
+			) => view.rerender(<Controlled {...next} calls={calls} />);
+			return { user, calls, rerender };
+		};
+
+		const isShown = () => screen.getByTestId("drawer").hasAttribute("open");
+		const pressEscape = (cancelable = true) =>
+			fireEvent(
+				screen.getByTestId("drawer"),
+				new Event("cancel", { cancelable }),
+			);
+		// 부모 버튼은 모달 밖이라 user.click 대신 직접 클릭한다.
+		const clickParent = (name: string) =>
+			act(() => screen.getByText(name).click());
+
+		it("열기를 거절하면 닫힌 채 onOpen이 없고, 반영하면 열리며 onOpen이 한 번이다", async () => {
+			const { user, calls, rerender } = setup({ accept: false });
+
+			await user.click(screen.getByText("열기"));
+			expect(calls.onRequest).toHaveBeenCalledExactlyOnceWith(true);
+			expect(isShown()).toBe(false);
+			expect(calls.onOpen).not.toHaveBeenCalled();
+
+			rerender({ accept: true });
+			await user.click(screen.getByText("열기"));
+			expect(calls.onRequest).toHaveBeenCalledTimes(2);
+			expect(isShown()).toBe(true);
+			expect(calls.onOpen).toHaveBeenCalledOnce();
+		});
+
+		it("Closer 닫기를 거절하면 포커스와 onClose가 그대로이고, 반영하면 onClose가 한 번이다", async () => {
+			const { user, calls, rerender } = setup({ accept: true });
+			await user.click(screen.getByText("열기"));
+
+			rerender({ accept: false });
+			const closer = screen.getByText("닫기");
+			await user.click(closer);
+			expect(calls.onRequest).toHaveBeenLastCalledWith(false);
+			expect(isShown()).toBe(true);
+			expect(closer).toHaveFocus();
+			expect(calls.onClose).not.toHaveBeenCalled();
+
+			rerender({ accept: true });
+			await user.click(screen.getByText("닫기"));
+			expect(isShown()).toBe(false);
+			expect(calls.onClose).toHaveBeenCalledOnce();
+			expect(calls.onRequest).toHaveBeenCalledTimes(3);
+		});
+
+		it("Esc는 닫기를 한 번 요청하고, 거절하면 열린 채 남는다", async () => {
+			const { user, calls, rerender } = setup({ accept: true });
+			await user.click(screen.getByText("열기"));
+			calls.onRequest.mockClear();
+
+			rerender({ accept: false });
+			pressEscape();
+			expect(calls.onRequest).toHaveBeenCalledExactlyOnceWith(false);
+			expect(isShown()).toBe(true);
+			expect(calls.onClose).not.toHaveBeenCalled();
+
+			rerender({ accept: true });
+			pressEscape();
+			expect(isShown()).toBe(false);
+			expect(calls.onClose).toHaveBeenCalledOnce();
+		});
+
+		it("허용된 바깥 클릭은 닫기를 요청하고, closeOutside=false면 요청하지 않는다", async () => {
+			const { user, calls, rerender } = setup({
+				accept: false,
+				initial: true,
+				closeOutside: false,
+			});
+			const drawer = screen.getByTestId("drawer");
+			vi.spyOn(drawer, "getBoundingClientRect").mockReturnValue(
+				new DOMRect(100, 0, 200, 400),
+			);
+			const backdrop = { clientX: 10, clientY: 10 };
+
+			await user.pointer({
+				keys: "[MouseLeft]",
+				target: drawer,
+				coords: backdrop,
+			});
+			expect(calls.onRequest).not.toHaveBeenCalled();
+
+			rerender({ accept: false, initial: true, closeOutside: true });
+			await user.pointer({
+				keys: "[MouseLeft]",
+				target: drawer,
+				coords: backdrop,
+			});
+			expect(calls.onRequest).toHaveBeenCalledExactlyOnceWith(false);
+			expect(isShown()).toBe(true);
+		});
+
+		it("초기 open=true면 onOpen이 한 번이고, 부모가 직접 닫으면 요청 없이 닫힌다", () => {
+			const { calls } = setup({ accept: true, initial: true });
+			expect(isShown()).toBe(true);
+			expect(calls.onOpen).toHaveBeenCalledOnce();
+
+			clickParent("부모: 닫기");
+			expect(isShown()).toBe(false);
+			expect(calls.onRequest).not.toHaveBeenCalled();
+			expect(calls.onClose).toHaveBeenCalledOnce();
+		});
+
+		it("브라우저가 강제로 닫으면(취소 불가 Esc) 한 번 요청하고, 거절하면 다시 열고 onClose가 없다", () => {
+			const { calls } = setup({ accept: false, initial: true });
+			const drawer = screen.getByTestId("drawer") as HTMLDialogElement;
+
+			pressEscape(false);
+			act(() => drawer.close());
+			expect(calls.onRequest).toHaveBeenCalledExactlyOnceWith(false);
+			expect(isShown()).toBe(true);
+			expect(calls.onClose).not.toHaveBeenCalled();
+		});
+
+		describe("퇴장 애니메이션", () => {
+			// 모션을 켜고 animate를 직접 끝내거나 취소할 수 있는 가짜 애니메이션으로 바꾼다.
+			let running: { finish: () => void; cancel: () => void }[] = [];
+
+			beforeEach(() => {
+				running = [];
+				Object.defineProperty(window, "matchMedia", {
+					writable: true,
+					configurable: true,
+					value: vi.fn(() => ({
+						matches: false,
+						addEventListener: vi.fn(),
+						removeEventListener: vi.fn(),
+					})),
+				});
+				HTMLDialogElement.prototype.getAnimations = () =>
+					running as unknown as Animation[];
+				HTMLDialogElement.prototype.animate = () => {
+					let resolve = () => {};
+					let reject = (_: unknown) => {};
+					const finished = new Promise<void>((res, rej) => {
+						resolve = res;
+						reject = rej;
+					});
+					const animation = {
+						finished,
+						finish: () => {
+							running = running.filter((a) => a !== animation);
+							resolve();
+						},
+						cancel: () => {
+							running = running.filter((a) => a !== animation);
+							reject(new DOMException("aborted", "AbortError"));
+						},
+					};
+					running.push(animation);
+					return animation as unknown as Animation;
+				};
+			});
+
+			const finishAll = () =>
+				act(async () => {
+					for (const animation of [...running]) animation.finish();
+				});
+
+			it("닫기를 거절하면 퇴장 애니메이션이 시작되지 않는다", async () => {
+				const { user, calls } = setup({ accept: false, initial: true });
+				await finishAll();
+
+				await user.click(screen.getByText("닫기"));
+				expect(calls.onRequest).toHaveBeenCalledExactlyOnceWith(false);
+				expect(running).toHaveLength(0);
+				expect(isShown()).toBe(true);
+			});
+
+			it("퇴장이 끝나야 닫히고 onClose가 한 번이다", async () => {
+				const { calls } = setup({ accept: true, initial: true });
+				await finishAll();
+
+				clickParent("부모: 닫기");
+				expect(isShown()).toBe(true);
+				expect(calls.onClose).not.toHaveBeenCalled();
+
+				await finishAll();
+				expect(isShown()).toBe(false);
+				expect(calls.onClose).toHaveBeenCalledOnce();
+			});
+
+			it("퇴장 중 부모가 true로 되돌리면 퇴장 시간이 지나도 열려 있고 onOpen 1회·onClose 0회다", async () => {
+				const { calls } = setup({ accept: true, initial: true });
+				await finishAll();
+
+				clickParent("부모: 닫기");
+				clickParent("부모: 열기");
+				await finishAll();
+
+				expect(isShown()).toBe(true);
+				expect(calls.onOpen).toHaveBeenCalledOnce();
+				expect(calls.onClose).not.toHaveBeenCalled();
+				expect(calls.onRequest).not.toHaveBeenCalled();
+			});
+		});
+	});
+
+	describe("제어형 중첩", () => {
+		it("내부 drawer에서 Esc를 누르면 내부만 닫기를 한 번 요청한다", () => {
+			const outerRequest = vi.fn();
+			const innerRequest = vi.fn();
+
+			render(
+				<Drawer open onOpenChange={outerRequest}>
+					<Drawer.Content data-testid="outer">
+						<Drawer open onOpenChange={innerRequest}>
+							<Drawer.Content data-testid="inner">
+								<p>내부</p>
+							</Drawer.Content>
+						</Drawer>
+					</Drawer.Content>
+				</Drawer>,
+			);
+
+			fireEvent(
+				screen.getByTestId("inner"),
+				new Event("cancel", { cancelable: true }),
+			);
+			expect(innerRequest).toHaveBeenCalledExactlyOnceWith(false);
+			expect(outerRequest).not.toHaveBeenCalled();
+		});
+
+		it("내부 drawer가 닫혀도 외부 onClose는 없다", async () => {
+			const user = userEvent.setup();
+			const outerClose = vi.fn();
+			const innerClose = vi.fn();
+
+			render(
+				<Drawer onClose={outerClose}>
+					<Drawer.Trigger>
+						<button type="button">외부 열기</button>
+					</Drawer.Trigger>
+					<Drawer.Content data-testid="outer">
+						<Drawer onClose={innerClose}>
+							<Drawer.Trigger>
+								<button type="button">내부 열기</button>
+							</Drawer.Trigger>
+							<Drawer.Content data-testid="inner">
+								<Drawer.Closer>
+									<button type="button">내부 닫기</button>
+								</Drawer.Closer>
+							</Drawer.Content>
+						</Drawer>
+					</Drawer.Content>
+				</Drawer>,
+			);
+
+			await user.click(screen.getByText("외부 열기"));
+			await user.click(screen.getByText("내부 열기"));
+			await user.click(screen.getByText("내부 닫기"));
+			expect(innerClose).toHaveBeenCalledOnce();
+			expect(outerClose).not.toHaveBeenCalled();
+			expect(screen.getByTestId("outer").hasAttribute("open")).toBe(true);
+		});
+	});
+
+	describe("공개 타입", () => {
+		it("허용·거절 조합", () => {
+			const allowed: DrawerProps[] = [
+				{},
+				{ placement: "left", onOpen: () => {}, onClose: () => {} },
+				{ open: false, onOpenChange: (_: boolean) => {} },
+			];
+
+			// @ts-expect-error open만 주면 부모가 반영할 수 없다.
+			const openOnly: DrawerProps = { open: true };
+			// @ts-expect-error onOpenChange만 주는 비제어 알림은 없다.
+			const onOpenChangeOnly: DrawerProps = { onOpenChange: () => {} };
+			// @ts-expect-error 새 defaultOpen은 두지 않는다.
+			const defaultOpen: DrawerProps = { defaultOpen: true };
+
+			expect([allowed, openOnly, onOpenChangeOnly, defaultOpen]).toBeDefined();
 		});
 	});
 

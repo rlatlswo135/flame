@@ -25,6 +25,19 @@ type DrawerAnimation = {
 	options?: KeyframeAnimationOptions;
 };
 
+/**
+ * 열림은 Dialog와 같은 규칙으로 제어형(`open` + `onOpenChange`)이나 비제어형 중 하나로 쓴다.
+ *
+ * - Trigger는 `true`, Closer·Esc·허용된 바깥 클릭(`closeOutside`)은 `false`를 `onOpenChange`로 한 번 요청하고, 부모가 반영한 `open`만 보여 준다.
+ *   거절한 닫기는 퇴장하지 않고 모달과 내부 포커스를 그대로 둔다.
+ * - 초기 `open=true`와 부모의 직접 변경도 반영하며, 이때는 `onOpenChange`를 부르지 않는다.
+ * - 퇴장 중 부모가 `true`로 되돌리면 퇴장을 취소해 열린 채 둔다. 실제로 닫히지 않았으므로 `onOpen`·`onClose`는 없다.
+ * - `onOpen`·`onClose`는 두 모드 모두 실제로 열리고 닫힐 때마다 한 번 알린다(초기 `open=true` 포함).
+ */
+type DrawerOpenProps =
+	| { open: boolean; onOpenChange: (open: boolean) => void }
+	| { open?: never; onOpenChange?: never };
+
 export type DrawerProps = {
 	id?: string;
 	placement?: Placement;
@@ -33,7 +46,7 @@ export type DrawerProps = {
 	animation?: DrawerAnimation | false;
 	onOpen?: () => void;
 	onClose?: () => void;
-};
+} & DrawerOpenProps;
 
 const DrawerRoot = ({
 	keepMounted = true,
@@ -44,11 +57,14 @@ const DrawerRoot = ({
 	onOpen,
 	onClose,
 	children,
+	...openProps
 }: PropsWithChildren<DrawerProps>) => {
 	const contentId = useResolvedId(id);
 	const dialog = useRef<HTMLDialogElement>(null);
+	const exiting = useRef<Animation | null>(null);
 
-	const [isOpen, setIsOpen] = useState(false);
+	const [isControlled] = useState(() => openProps.open !== undefined);
+	const [mountChildren, setMountChildren] = useState(false);
 	const [titleId, setTitleId] = useState<string | null>(null);
 	const [descriptionId, setDescriptionId] = useState<string | null>(null);
 
@@ -67,46 +83,88 @@ const DrawerRoot = ({
 		return dialog.current.animate(keyframes, resolvedAnimation.options);
 	};
 
-	const open = () => {
-		if (!keepMounted) setIsOpen(true);
+	const show = () => {
+		if (!keepMounted) setMountChildren(true);
 
 		dialog.current?.showModal();
 		animate(resolvedAnimation?.enter ?? []);
 		onOpen?.();
 	};
 
-	const close = () => {
-		const exiting = animate(resolvedAnimation?.exit ?? []);
+	const hide = () => {
+		const exit = animate(resolvedAnimation?.exit ?? []);
+		exiting.current = exit;
 
-		if (exiting) {
-			exiting.finished.then(() => dialog.current?.close()).catch(() => {});
+		if (exit) {
+			// 퇴장이 취소되면 finished가 거부되어 닫지 않는다.
+			exit.finished
+				.then(() => {
+					exiting.current = null;
+					dialog.current?.close();
+				})
+				.catch(() => {});
 		} else {
 			dialog.current?.close();
 		}
 	};
 
-	return (
-		<DrawerContext
-			value={{
-				open,
-				dialog,
-				close,
-				isOpen,
-				onClose,
-				setIsOpen,
-				titleId,
-				setTitleId,
-				descriptionId,
-				setDescriptionId,
-				placement,
-				closeOutside,
-				keepMounted,
-				contentId,
-			}}
-		>
-			{children}
-		</DrawerContext>
-	);
+	// 퇴장 중 다시 열림을 반영한다. 등장 애니메이션이 퇴장을 취소하므로 닫히지 않는다.
+	const cancelExit = () => {
+		if (!exiting.current) return;
+		exiting.current = null;
+		animate(resolvedAnimation?.enter ?? []);
+	};
+
+	// 사용자 요청: 비제어형은 바로 전환하고, 제어형은 부모에게 알리기만 한다.
+	const requestOpenChange = (next: boolean) => {
+		if (!isControlled) {
+			if (next) show();
+			else hide();
+			return;
+		}
+		if (openProps.open !== undefined) openProps.onOpenChange(next);
+	};
+
+	// 네이티브 close 이벤트에서 부른다.
+	const handleClosed = () => {
+		exiting.current = null;
+		if (isControlled && openProps.open) {
+			// 요청을 거치지 않은 닫힘(브라우저의 강제 닫기)이다. 요청하고, 부모가 반영하기 전까지 열린 모습을 유지한다.
+			dialog.current?.showModal();
+			openProps.onOpenChange(false);
+			return;
+		}
+		if (!keepMounted) setMountChildren(false);
+		onClose?.();
+	};
+
+	// 제어형: 부모가 반영한 open을 네이티브 dialog에 맞춘다(초기 true 포함).
+	// biome-ignore lint/correctness/useExhaustiveDependencies: open이 바뀔 때만 동기화
+	useLayoutEffect(() => {
+		if (!isControlled || openProps.open === undefined) return;
+		const isShown = dialog.current?.open ?? false;
+		if (openProps.open && !isShown) show();
+		if (openProps.open && isShown) cancelExit();
+		if (!openProps.open && isShown) hide();
+	}, [openProps.open]);
+
+	const context = {
+		open: () => requestOpenChange(true),
+		close: () => requestOpenChange(false),
+		dialog,
+		isControlled,
+		renderChildren: keepMounted || mountChildren,
+		handleClosed,
+		titleId,
+		setTitleId,
+		descriptionId,
+		setDescriptionId,
+		placement,
+		closeOutside,
+		contentId,
+	};
+
+	return <DrawerContext value={context}>{children}</DrawerContext>;
 };
 
 export type DrawerTriggerProps = ElementFnChildren<{ open: () => void }>;
@@ -151,9 +209,10 @@ const Content = ({
 		onOutsidePress: ctx.close,
 	});
 
-	const handleClose = () => {
-		if (!ctx.keepMounted) ctx.setIsOpen(false);
-		ctx.onClose?.();
+	// 중첩 시 내부 dialog의 close가 React 트리를 타고 올라오므로 자기 이벤트만 처리한다.
+	const handleClose = (event: SyntheticEvent<HTMLDialogElement>) => {
+		if (event.target !== event.currentTarget) return;
+		ctx.handleClosed();
 	};
 
 	const handlePointerDown = (event: PointerEvent<HTMLDialogElement>) => {
@@ -168,9 +227,11 @@ const Content = ({
 
 	// ESC는 native dialog를 즉시 닫아 exit 애니를 건너뛴다 — 가로채 ctx.close()로 위임한다.
 	// 중첩 시 cancel이 React 트리를 타고 부모 Drawer까지 버블되므로 전파를 끊는다.
+	// 제어형에서 취소 불가한 Esc는 close 이벤트에서 요청한다(요청은 동작당 한 번).
 	const handleCancel = (event: SyntheticEvent<HTMLDialogElement>) => {
 		event.preventDefault();
 		event.stopPropagation();
+		if (ctx.isControlled && !event.nativeEvent.cancelable) return;
 		ctx.close();
 	};
 
@@ -206,7 +267,7 @@ const Content = ({
 			onCancel={handleCancel}
 			onClose={handleClose}
 		>
-			{(ctx.keepMounted || ctx.isOpen) && children}
+			{ctx.renderChildren && children}
 		</dialog>
 	);
 };
