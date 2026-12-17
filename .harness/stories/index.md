@@ -11,7 +11,7 @@
 - [S009 — Select: Tab으로 고르고 넘어가기, disabled 옵션, `name`으로 폼 제출, render function에서도 포커스 복귀](S009/result.md) · 의존: 없음 · 완료
 - [S013 — 값 관리 규칙과 Select 비제어 값·폼 제출·초기화](S013/result.md) · 의존: S009 · 완료
 - [S010 — Tabs RTL 방향키 반전과 controlled `value`(S013의 값 관리 규칙을 따른다)](S010/result.md) · 의존: S013 · 완료
-- S014 — 값 관리 규칙을 나머지 컴포넌트(Accordion·Dialog·Drawer·Funnel 등)에 적용: 컴포넌트별로 둘 다 받을지 한쪽만 받을지 정하고 이유를 남긴다 · 의존: S013 · 예정
+- [S014 — Accordion·Funnel·Dialog·Drawer에 제어형 추가](S014/result.md) · 의존: S013 · 완료
 - [S011 — Dialog/Drawer `useReturnFocus` 중복 여부 실제 브라우저 확인 후 정리](S011/result.md) · 의존: S001 · 완료
 - S012 — 문서 정리(Accordion triggerProps 예제·heading 안내, `Select.Label` 설명, Funnel 스텝 전환 포커스는 소비자가 처리한다는 안내와 예제(`autoFocus`는 button·input·select·textarea만 동작, 첫 스텝은 페이지 로드 때도 포커스를 가져감, 제목 포커스는 ref+effect), S001·S003~S005·S007~S011·S013·S014 API 반영 점검) · 의존: S001, S003~S005, S007~S011, S013, S014 · 예정
 - S015 — Playwright로 Chromium·WebKit·Firefox 공통 검증 환경 구축 및 컴포넌트 호환성 확인 · 의존: S012 · 예정

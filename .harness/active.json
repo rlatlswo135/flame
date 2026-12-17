@@ -1,11 +1,11 @@
 {
-  "story": "S011",
-  "story_hash": "5a5299a3026cc08a0c120927f36b3ae1e31ff1874ba6bcdd48fa4a95a879e7f6",
+  "story": "S014",
+  "story_hash": "b1208494049abd942d3a666337491b1a4f590c72c154cff9acc24d235e59575a",
   "phase": "done",
-  "note": "자동 완료: 반영 없음(qa 지적 0) · vitest 252·build 통과, qa 완료 조건 1·2 PASS(Chromium 5경로)",
+  "note": "사용자 완료 확인: qa 지적 0건, 조건 1·2·4 PASS, 조건 3 일부·5는 검증 한계(단위 테스트 통과)",
   "completion": {
-    "message_id": "20261216T143853386000Z-cbba064b4647",
+    "message_id": "20261217T224007299000Z-12f450d56d7b",
     "consolidation_required": true
   },
-  "updated": "2026-12-16T14:38:53.386Z"
+  "updated": "2026-12-17T22:40:07.299Z"
 }
