@@ -64,13 +64,12 @@ const FunnelRoot = ({
 		}
 	}, [childrenArray.forEach]);
 
+	// 무효 제어값이면 아무 단계도 그리지 않는다. 모든 훅 뒤에서 반환해 Root의 값 관리는 유지한다.
+	if (!isStep(step)) return null;
+
 	const context = { step, total, prev, next, jump };
 
-	return (
-		<FunnelContext value={context}>
-			{isStep(step) && childrenArray[step]}
-		</FunnelContext>
-	);
+	return <FunnelContext value={context}>{childrenArray[step]}</FunnelContext>;
 };
 
 export type FunnelStepProps = FnChildren<{ jump: (step: number) => void }>;
