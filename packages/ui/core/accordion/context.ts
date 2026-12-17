@@ -1,10 +1,18 @@
 import { createContext, type Dispatch, type SetStateAction } from "react";
 
-type AccordionContextValue = {
-	single: boolean;
-	activeItemId: string | null;
-	setActiveItemId: Dispatch<SetStateAction<string | null>>;
-};
+export type AccordionContextValue =
+	| {
+			mode: "controlled";
+			isOpen: (key: string) => boolean;
+			toggle: (key: string) => void;
+	  }
+	| {
+			mode: "uncontrolled";
+			single: boolean;
+			activeItemId: string | null;
+			setActiveItemId: Dispatch<SetStateAction<string | null>>;
+	  }
+	| { mode: "missing-controlled-value" };
 
 type AccordionItemContextValue = {
 	toggle: () => void;
