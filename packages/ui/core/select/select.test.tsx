@@ -533,7 +533,12 @@ describe("Select", () => {
 		});
 	});
 	describe("Tab으로 고르고 넘어가기", () => {
-		type Variant = "default" | "renderFunction" | "portal" | "transition";
+		type Variant =
+			| "default"
+			| "renderFunction"
+			| "portal"
+			| "transition"
+			| "renderFunctionTransition";
 
 		const OPTIONS = (
 			<>
@@ -547,33 +552,31 @@ describe("Select", () => {
 			const user = userEvent.setup();
 			const onChange = vi.fn();
 
-			const options =
-				variant === "renderFunction" ? (
-					<Select.Options>
-						{({ floating, interactions }) => (
-							<ul
-								ref={floating.refs.setFloating}
-								style={floating.floatingStyles}
-								{...interactions.getFloatingProps()}
-							>
-								{OPTIONS}
-							</ul>
-						)}
-					</Select.Options>
-				) : (
-					<Select.Options portal={variant === "portal"}>
-						{OPTIONS}
-					</Select.Options>
-				);
+			const isRenderFunction =
+				variant === "renderFunction" || variant === "renderFunctionTransition";
+			const hasTransition =
+				variant === "transition" || variant === "renderFunctionTransition";
+
+			const options = isRenderFunction ? (
+				<Select.Options>
+					{({ floating, interactions }) => (
+						<ul
+							ref={floating.refs.setFloating}
+							style={floating.floatingStyles}
+							{...interactions.getFloatingProps()}
+						>
+							{OPTIONS}
+						</ul>
+					)}
+				</Select.Options>
+			) : (
+				<Select.Options portal={variant === "portal"}>{OPTIONS}</Select.Options>
+			);
 
 			render(
 				<>
 					<button type="button">앞</button>
-					<Select
-						value=""
-						onChange={onChange}
-						transition={variant === "transition"}
-					>
+					<Select value="" onChange={onChange} transition={hasTransition}>
 						<Select.Trigger>
 							<button type="button">선택</button>
 						</Select.Trigger>
@@ -600,6 +603,7 @@ describe("Select", () => {
 			"renderFunction",
 			"portal",
 			"transition",
+			"renderFunctionTransition",
 		])("%s", (variant) => {
 			it("ArrowDown으로 가리킨 옵션을 Tab이 선택하고, 닫은 뒤 Trigger 기준으로 넘긴다", async () => {
 				const { user, onChange, trigger } = renderTabOrder(variant);

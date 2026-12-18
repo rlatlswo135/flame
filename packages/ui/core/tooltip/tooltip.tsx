@@ -81,12 +81,10 @@ export type TooltipContentProps = ElementFnChildren<{
 }>;
 
 const Content = ({ children }: TooltipContentProps) => {
-	const { floating, transition, interactions, baseContentProps } =
+	const { floating, isMounted, interactions, baseContentProps } =
 		useCtx(TooltipContext);
 
-	const shouldMount = transition ? transition.isMounted : floating.context.open;
-
-	if (!shouldMount) return null;
+	if (!isMounted) return null;
 
 	if (typeof children === "function")
 		return children({ floating, interactions });

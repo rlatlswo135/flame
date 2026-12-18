@@ -68,7 +68,8 @@ export type FloatingBaseReturn = {
 		ref: UseFloatingReturn["refs"]["setFloating"];
 		style: CSSProperties;
 	};
-	transition: ReturnType<typeof useTransitionStyles> | null;
+	/** Content를 DOM에 둘지. 전환이 켜져 있으면 퇴장 전환이 끝날 때까지 true다. */
+	isMounted: boolean;
 	interactions: UseInteractionsReturn;
 };
 
@@ -186,6 +187,6 @@ export const useFloatingBase = ({
 		baseTriggerProps,
 		baseContentProps,
 		interactions,
-		transition: transitionEnabled ? transition : null,
+		isMounted: transitionEnabled ? transition.isMounted : floating.context.open,
 	};
 };

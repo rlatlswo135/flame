@@ -1,7 +1,15 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRef } from "react";
-import { Tooltip, type TooltipRootProps } from "./tooltip";
+import {
+	Tooltip,
+	type TooltipContentProps,
+	type TooltipRootProps,
+} from "./tooltip";
+
+type TooltipRenderArgs = Parameters<
+	Extract<TooltipContentProps["children"], (...args: never[]) => unknown>
+>[0];
 
 const TOOLTIP_TEXT = "툴팁 내용";
 
@@ -115,6 +123,123 @@ describe("Tooltip", () => {
 			expect(onFocus).toHaveBeenCalled();
 			expect(await screen.findByText(TOOLTIP_TEXT)).toBeInTheDocument();
 			expect(ref.current).toBe(screen.getByText("트리거"));
+		});
+	});
+	describe("transition과 동작 줄이기", () => {
+		const originalMatchMedia = window.matchMedia;
+
+		const mockReducedMotion = (reduce: boolean) => {
+			window.matchMedia = vi.fn((query: string) => ({
+				matches: reduce && query === "(prefers-reduced-motion: reduce)",
+				addEventListener: vi.fn(),
+				removeEventListener: vi.fn(),
+			})) as unknown as typeof window.matchMedia;
+		};
+
+		afterEach(() => {
+			window.matchMedia = originalMatchMedia;
+		});
+
+		const renderWithContent = (
+			props: Partial<TooltipRootProps>,
+			content: TooltipContentProps["children"],
+		) => {
+			const user = userEvent.setup();
+			render(
+				<Tooltip {...props}>
+					<Tooltip.Trigger>
+						<button type="button">트리거</button>
+					</Tooltip.Trigger>
+					<Tooltip.Content>{content}</Tooltip.Content>
+				</Tooltip>,
+			);
+			return { user, trigger: screen.getByText("트리거") };
+		};
+
+		const openThenEscape = async (
+			user: ReturnType<typeof userEvent.setup>,
+			trigger: HTMLElement,
+		) => {
+			await user.hover(trigger);
+			await screen.findByText(TOOLTIP_TEXT);
+			await user.keyboard("{Escape}");
+		};
+
+		it("transition이 켜져 있고 동작 줄이기가 꺼져 있으면 닫힌 뒤 전환이 끝날 때까지 남았다가 사라진다", async () => {
+			mockReducedMotion(false);
+			const { user, trigger } = renderWithContent(
+				{ transition: true },
+				<span>{TOOLTIP_TEXT}</span>,
+			);
+			await openThenEscape(user, trigger);
+
+			expect(screen.getByText(TOOLTIP_TEXT)).toBeInTheDocument();
+			await waitFor(() => {
+				expect(screen.queryByText(TOOLTIP_TEXT)).not.toBeInTheDocument();
+			});
+		});
+
+		it("동작 줄이기가 켜져 있으면 transition이 있어도 전환 스타일 없이 열리고 곧바로 사라진다", async () => {
+			mockReducedMotion(true);
+			const { user, trigger } = renderWithContent(
+				{ transition: { duration: 500, initial: { opacity: 0.2 } } },
+				<span>{TOOLTIP_TEXT}</span>,
+			);
+			await user.hover(trigger);
+			const content = await screen.findByText(TOOLTIP_TEXT);
+			expect(content.style.opacity).toBe("");
+			expect(content.style.transitionDuration).toBe("");
+
+			await user.keyboard("{Escape}");
+			expect(screen.queryByText(TOOLTIP_TEXT)).not.toBeInTheDocument();
+		});
+
+		it("transition을 주지 않으면 닫을 때 곧바로 사라진다", async () => {
+			mockReducedMotion(false);
+			const { user, trigger } = renderWithContent(
+				{},
+				<span>{TOOLTIP_TEXT}</span>,
+			);
+			await openThenEscape(user, trigger);
+
+			expect(screen.queryByText(TOOLTIP_TEXT)).not.toBeInTheDocument();
+		});
+
+		describe.each([
+			["transition 있음", true],
+			["transition 없음", false],
+		] as const)("함수 children (%s)", (_, transition) => {
+			it("floating과 interactions를 받아 그 결과를 그리고, 닫힘 시점은 element children과 같다", async () => {
+				mockReducedMotion(false);
+				const renderContent = vi.fn(
+					({ floating, interactions }: TooltipRenderArgs) => (
+						<span
+							ref={floating.refs.setFloating}
+							style={floating.floatingStyles}
+							{...interactions.getFloatingProps()}
+						>
+							{TOOLTIP_TEXT}
+						</span>
+					),
+				);
+				const { user, trigger } = renderWithContent(
+					{ transition },
+					renderContent,
+				);
+				await openThenEscape(user, trigger);
+
+				const args = renderContent.mock.calls[0][0];
+				expect(Object.keys(args).sort()).toEqual(["floating", "interactions"]);
+
+				if (transition) {
+					expect(screen.getByText(TOOLTIP_TEXT)).toBeInTheDocument();
+					await waitFor(() => {
+						expect(screen.queryByText(TOOLTIP_TEXT)).not.toBeInTheDocument();
+					});
+				} else {
+					expect(screen.queryByText(TOOLTIP_TEXT)).not.toBeInTheDocument();
+				}
+			});
 		});
 	});
 });

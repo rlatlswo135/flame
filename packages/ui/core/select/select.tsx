@@ -387,20 +387,19 @@ export type SelectOptionsProps = FloatingContentProps<"div">;
 const Options = ({ children, portal, ...props }: SelectOptionsProps) => {
 	const {
 		floating,
-		transition,
+		isMounted,
 		interactions,
 		baseContentProps,
 		elementsRef,
 		labelsRef,
 	} = useCtx(SelectContext);
 
-	const shouldMount = transition ? transition.isMounted : floating.context.open;
 	const isRenderFunction = typeof children === "function";
 
 	// 함수 children은 FloatingFocusManager로 감싸지 않으므로 닫힐 때의 포커스 복귀를 직접 한다.
 	useReturnFocusOnClose(floating, isRenderFunction);
 
-	if (!shouldMount) return null;
+	if (!isMounted) return null;
 
 	if (isRenderFunction)
 		return (
