@@ -1280,4 +1280,88 @@ describe("Select", () => {
 			expect([...new FormData(getForm("wrapping")).keys()]).toEqual([]);
 		});
 	});
+	describe("선택 위치 기억", () => {
+		type ParentProps = { initialValue?: string; firstDisabled?: boolean };
+
+		// 부모가 값을 들고 있다. 바깥 버튼으로 닫힌 동안 값을 바꿀 수 있다.
+		const Parent = ({ initialValue = "", firstDisabled }: ParentProps) => {
+			const [value, setValue] = useState(initialValue);
+			return (
+				<>
+					<button type="button" onClick={() => setValue("cherry")}>
+						체리로
+					</button>
+					<button type="button" onClick={() => setValue("melon")}>
+						없는 값으로
+					</button>
+					<Select value={value} onChange={setValue}>
+						<Select.Trigger>
+							<button type="button">선택</button>
+						</Select.Trigger>
+						<Select.Options data-testid="options">
+							<Select.Option value="apple" disabled={firstDisabled}>
+								사과
+							</Select.Option>
+							<Select.Option value="banana">바나나</Select.Option>
+							<Select.Option value="cherry">체리</Select.Option>
+							<Select.Option value="grape">포도</Select.Option>
+						</Select.Options>
+					</Select>
+				</>
+			);
+		};
+
+		const setup = (props?: ParentProps) => {
+			const user = userEvent.setup();
+			render(<Parent {...props} />);
+			return { user, trigger: screen.getByText("선택") };
+		};
+
+		const closeByEscape = async (user: ReturnType<typeof userEvent.setup>) => {
+			await user.keyboard("{Escape}");
+			await waitFor(() =>
+				expect(screen.queryByTestId("options")).not.toBeInTheDocument(),
+			);
+		};
+
+		it("첫 옵션이 아닌 항목을 골라 닫고 다시 열면 방금 고른 옵션에 포커스가 간다", async () => {
+			const { user, trigger } = setup();
+			await user.click(trigger);
+			await user.click(screen.getByText("바나나"));
+			await waitFor(() =>
+				expect(screen.queryByTestId("options")).not.toBeInTheDocument(),
+			);
+
+			await user.click(trigger);
+
+			await waitFor(() => expect(screen.getByText("바나나")).toHaveFocus());
+		});
+
+		it("닫힌 동안 부모가 다른 옵션의 값으로 바꾸면 열릴 때 새 값의 옵션에 포커스가 간다", async () => {
+			const { user, trigger } = setup({ initialValue: "banana" });
+			await user.click(trigger);
+			await waitFor(() => expect(screen.getByText("바나나")).toHaveFocus());
+			await closeByEscape(user);
+
+			await user.click(screen.getByText("체리로"));
+			await user.click(trigger);
+
+			await waitFor(() => expect(screen.getByText("체리")).toHaveFocus());
+		});
+
+		it("닫힌 동안 부모가 옵션에 없는 값으로 바꾸면 열릴 때 첫 활성 옵션에 포커스가 간다", async () => {
+			const { user, trigger } = setup({
+				initialValue: "grape",
+				firstDisabled: true,
+			});
+			await user.click(trigger);
+			await waitFor(() => expect(screen.getByText("포도")).toHaveFocus());
+			await closeByEscape(user);
+
+			await user.click(screen.getByText("없는 값으로"));
+			await user.click(trigger);
+
+			await waitFor(() => expect(screen.getByText("바나나")).toHaveFocus());
+		});
+	});
 });
