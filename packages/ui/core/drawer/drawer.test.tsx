@@ -416,6 +416,35 @@ describe("Drawer", () => {
 				screen.getByTestId("inner-drawer").getAttribute("aria-labelledby"),
 			).toBe(screen.getByText("내부 제목").id);
 		});
+
+		it("열린 동안 Title이 사라지면 aria-labelledby도 없어진다", async () => {
+			const user = userEvent.setup();
+			const Conditional = () => {
+				const [showTitle, setShowTitle] = useState(true);
+				return (
+					<Drawer>
+						<Drawer.Trigger>
+							<button type="button">열기</button>
+						</Drawer.Trigger>
+						<Drawer.Content data-testid="drawer">
+							{showTitle && <Drawer.Title>결제 확인</Drawer.Title>}
+							<button type="button" onClick={() => setShowTitle(false)}>
+								제목 숨기기
+							</button>
+						</Drawer.Content>
+					</Drawer>
+				);
+			};
+			render(<Conditional />);
+			await user.click(screen.getByText("열기"));
+			expect(screen.getByTestId("drawer").hasAttribute("aria-labelledby")).toBe(
+				true,
+			);
+			await user.click(screen.getByText("제목 숨기기"));
+			expect(screen.getByTestId("drawer").hasAttribute("aria-labelledby")).toBe(
+				false,
+			);
+		});
 	});
 
 	describe("제어형", () => {

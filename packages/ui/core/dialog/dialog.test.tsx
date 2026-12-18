@@ -231,6 +231,39 @@ describe("Dialog", () => {
 			expect(dialog.getAttribute("aria-describedby")).toBe("outer-desc");
 		});
 
+		it("중첩된 dialog는 각자 자기 Title을 이름으로 가진다", async () => {
+			const user = userEvent.setup();
+			render(
+				<Dialog>
+					<Dialog.Trigger>
+						<button type="button">외부 열기</button>
+					</Dialog.Trigger>
+					<Dialog.Content data-testid="outer-dialog">
+						<Dialog.Title>외부 제목</Dialog.Title>
+						<Dialog>
+							<Dialog.Trigger>
+								<button type="button">내부 열기</button>
+							</Dialog.Trigger>
+							<Dialog.Content data-testid="inner-dialog">
+								<Dialog.Title>내부 제목</Dialog.Title>
+							</Dialog.Content>
+						</Dialog>
+					</Dialog.Content>
+				</Dialog>,
+			);
+			await user.click(screen.getByText("외부 열기"));
+			await user.click(screen.getByText("내부 열기"));
+			const outerTitleId = screen.getByText("외부 제목").id;
+			const innerTitleId = screen.getByText("내부 제목").id;
+			expect(outerTitleId).not.toBe(innerTitleId);
+			expect(
+				screen.getByTestId("outer-dialog").getAttribute("aria-labelledby"),
+			).toBe(outerTitleId);
+			expect(
+				screen.getByTestId("inner-dialog").getAttribute("aria-labelledby"),
+			).toBe(innerTitleId);
+		});
+
 		it("열린 동안 Title이 사라지면 aria-labelledby도 없어진다", async () => {
 			const user = userEvent.setup();
 			const Conditional = () => {

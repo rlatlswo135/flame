@@ -12,6 +12,10 @@ import {
 } from "react";
 import type { ElementFnChildren } from "@/core/types";
 import { useCtx } from "@/hooks/use-ctx";
+import {
+	getDialogLabelling,
+	useRegisterLabelId,
+} from "@/hooks/use-dialog-labelling";
 import { useOutsidePress } from "@/hooks/use-outside-press";
 import { useResolvedId } from "@/hooks/use-resolved-id";
 import { cloneSingleElement } from "../utils";
@@ -187,17 +191,13 @@ const Content = ({
 	};
 
 	// 소비자가 Content에 직접 준 이름·설명이 있으면 그것을 우선한다. (뒤에 펼치는 props가 덮어쓴다.)
-	const hasOwnName =
-		props["aria-label"] != null || props["aria-labelledby"] != null;
-	const labelledBy = hasOwnName ? undefined : (ctx.titleId ?? undefined);
-	const describedBy = ctx.descriptionId ?? undefined;
+	const labelling = getDialogLabelling(props, ctx.titleId, ctx.descriptionId);
 
 	return (
 		<dialog
 			id={ctx.contentId}
 			ref={ctx.dialog}
-			aria-labelledby={labelledBy}
-			aria-describedby={describedBy}
+			{...labelling}
 			{...props}
 			onPointerDown={handlePointerDown}
 			onClick={handleClick}
@@ -214,11 +214,7 @@ export type DialogTitleProps = ComponentPropsWithoutRef<"h2">;
 const Title = ({ id: idProp, ...props }: DialogTitleProps) => {
 	const id = useResolvedId(idProp);
 	const { setTitleId } = useCtx(DialogContext);
-
-	useLayoutEffect(() => {
-		setTitleId(id);
-		return () => setTitleId(null);
-	}, [id, setTitleId]);
+	useRegisterLabelId(id, setTitleId);
 
 	return <h2 {...props} id={id} />;
 };
@@ -228,11 +224,7 @@ export type DialogDescriptionProps = ComponentPropsWithoutRef<"p">;
 const Description = ({ id: idProp, ...props }: DialogDescriptionProps) => {
 	const id = useResolvedId(idProp);
 	const { setDescriptionId } = useCtx(DialogContext);
-
-	useLayoutEffect(() => {
-		setDescriptionId(id);
-		return () => setDescriptionId(null);
-	}, [id, setDescriptionId]);
+	useRegisterLabelId(id, setDescriptionId);
 
 	return <p {...props} id={id} />;
 };
