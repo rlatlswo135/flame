@@ -226,6 +226,66 @@ describe("Toast", () => {
 			expect(screen.getByText("B")).toBeInTheDocument();
 		});
 
+		it("하나가 이미 닫히는 중일 때 toast.dismiss()는 구독자에게 한 번만 알리고, 그때 목록은 모두 퇴장 상태이며, 이미 닫히던 토스트는 다시 시작하지 않는다", () => {
+			render(<Toaster />);
+			let idA = 0;
+			act(() => {
+				idA = toast(<div>A</div>);
+				toast(<div>B</div>);
+				toast(<div>C</div>);
+			});
+			act(() => {
+				toast.dismiss(idA);
+			});
+			expect(exitCountOf("A")).toBe(1);
+
+			const seen: string[][] = [];
+			const unsubscribe = toastStore.subscribe(() => {
+				seen.push(toastStore.getSnapshot().map((t) => t.status));
+			});
+			act(() => {
+				toast.dismiss();
+			});
+			unsubscribe();
+
+			expect(seen).toEqual([["exiting", "exiting", "exiting"]]);
+			expect(exitCountOf("A")).toBe(1);
+			expect(exitCountOf("B")).toBe(1);
+			expect(exitCountOf("C")).toBe(1);
+		});
+
+		it("모두 닫는 중이면 퇴장 애니메이션이 끝난 토스트만 하나씩 빠지고 나머지는 남는다", async () => {
+			render(<Toaster />);
+			act(() => {
+				toast(<div>A</div>);
+				toast(<div>B</div>);
+				toast(<div>C</div>);
+			});
+			act(() => {
+				toast.dismiss();
+			});
+			const finishOf = (text: string) =>
+				finishExits[exitStarts.findIndex((el) => el.textContent === text)];
+
+			await act(async () => {
+				finishOf("B")();
+			});
+			expect(screen.queryByText("B")).not.toBeInTheDocument();
+			expect(screen.getByText("A")).toBeInTheDocument();
+			expect(screen.getByText("C")).toBeInTheDocument();
+
+			await act(async () => {
+				finishOf("A")();
+			});
+			expect(screen.queryByText("A")).not.toBeInTheDocument();
+			expect(screen.getByText("C")).toBeInTheDocument();
+
+			await act(async () => {
+				finishOf("C")();
+			});
+			expect(screen.queryByText("C")).not.toBeInTheDocument();
+		});
+
 		it("클릭으로 닫는 도중 다시 클릭하거나 다른 토스트가 떠도 한 번만 시작된다", async () => {
 			const user = userEvent.setup();
 			render(<Toaster />);

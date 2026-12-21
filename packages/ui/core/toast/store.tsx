@@ -36,10 +36,10 @@ const startTimer = (id: number) => {
 	const timer = timers.get(id);
 	if (!timer) return;
 	const startedAt = Date.now();
-	const timeoutId = setTimeout(() => {
-		toastStore.markExiting(id);
-		toastStore.signal();
-	}, timer.remaining);
+	const timeoutId = setTimeout(
+		() => toastStore.markExiting(id),
+		timer.remaining,
+	);
 	timer.running = { timeoutId, startedAt };
 };
 
@@ -56,6 +56,12 @@ const clearTimer = (id: number) => {
 	timers.delete(id);
 };
 
+// 목록을 바꾸는 메서드는 바꾼 뒤 직접 알린다. 바뀐 것이 없으면 알리지 않는다.
+const commit = (next: Toast[]) => {
+	toasts = next;
+	for (const listener of listeners) listener();
+};
+
 export const toastStore = {
 	subscribe: (listener: () => void) => {
 		listeners.add(listener);
@@ -63,24 +69,25 @@ export const toastStore = {
 			listeners.delete(listener);
 		};
 	},
-	signal: () => {
-		for (const lt of listeners) {
-			lt();
-		}
-	},
 	unshift: (toast: Toast) => {
-		toasts = [toast, ...toasts];
+		commit([toast, ...toasts]);
 	},
-	markExiting: (id: number) => {
-		toasts = toasts.map((t) => {
-			if (t.id !== id || t.status !== "active") return t;
-			clearTimer(id);
+	/** id가 없으면 전체가 대상이다. 이미 퇴장 중인 토스트는 그대로 둔다. */
+	markExiting: (id?: number) => {
+		let changed = false;
+		const next = toasts.map((t) => {
+			const isTarget = id === undefined || t.id === id;
+			if (!isTarget || t.status !== "active") return t;
+			clearTimer(t.id);
+			changed = true;
 			return { ...t, status: "exiting" as const };
 		});
+		if (changed) commit(next);
 	},
 	remove: (id: number) => {
 		clearTimer(id);
-		toasts = toasts.filter((t) => t.id !== id);
+		const next = toasts.filter((t) => t.id !== id);
+		if (next.length !== toasts.length) commit(next);
 	},
 	pause: (id: number) => {
 		const wasRunning = pausingIds.size === 0;
@@ -111,19 +118,11 @@ const show = (content: ReactNode, options?: ToastOptions): number => {
 	if (!isPaused) startTimer(id);
 
 	toastStore.unshift({ id, content, status: "active" });
-	toastStore.signal();
 
 	return id;
 };
 
-const dismiss = (id?: number) => {
-	const targetIds = id === undefined ? toasts.map((t) => t.id) : [id];
-
-	for (const targetId of targetIds) {
-		toastStore.markExiting(targetId);
-	}
-	toastStore.signal();
-};
+const dismiss = (id?: number) => toastStore.markExiting(id);
 
 export const toast = Object.assign(show, { dismiss });
 

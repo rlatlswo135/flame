@@ -57,7 +57,6 @@ export const Toaster = ({
 		elMap.current.delete(id);
 		exitingIds.current.delete(id);
 		toastStore.remove(id);
-		toastStore.signal();
 	};
 
 	const onRefMount = (
