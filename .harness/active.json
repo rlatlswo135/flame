@@ -1,11 +1,24 @@
 {
-  "story": "S014",
-  "story_hash": "b1208494049abd942d3a666337491b1a4f590c72c154cff9acc24d235e59575a",
+  "story": "S016",
+  "story_hash": "aa3d00ef938ffeccaee9ba32da36810db1c76b1cd66cb819cea0ad86db69f129",
   "phase": "done",
-  "note": "사용자 완료 확인: qa 지적 0건, 조건 1·2·4 PASS, 조건 3 일부·5는 검증 한계(단위 테스트 통과)",
+  "note": "자동 완료: 반영할 지적 없음, qa-2 조건 19/19 PASS·지적 0건",
+  "approved_source": {
+    "commit": "f227a33f81b7a6764eb3cd63e0d0b5e6f02460dc",
+    "dirty_paths": [
+      ".harness/active.json",
+      ".harness/stories/index.md",
+      ".harness/baselines/approved-S016.json",
+      ".harness/stories/S016/records/approved.json",
+      ".harness/stories/S016/records/approved/story.md",
+      ".harness/stories/S016/records/checkpoint.md",
+      ".harness/stories/S016/records/plan-review.json",
+      ".harness/stories/S016/story.md"
+    ]
+  },
   "completion": {
-    "message_id": "20261217T224007299000Z-12f450d56d7b",
+    "message_id": "20261224T142618580000Z-1297f7958615",
     "consolidation_required": true
   },
-  "updated": "2026-12-17T22:40:07.299Z"
+  "updated": "2026-12-24T14:26:18.580Z"
 }

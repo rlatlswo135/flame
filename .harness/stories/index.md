@@ -15,3 +15,4 @@
 - [S011 — Dialog/Drawer `useReturnFocus` 중복 여부 실제 브라우저 확인 후 정리](S011/result.md) · 의존: S001 · 완료
 - S012 — 문서 정리(Accordion triggerProps 예제·heading 안내, `Select.Label` 설명, Funnel 스텝 전환 포커스는 소비자가 처리한다는 안내와 예제(`autoFocus`는 button·input·select·textarea만 동작, 첫 스텝은 페이지 로드 때도 포커스를 가져감, 제목 포커스는 ref+effect), S001·S003~S005·S007~S011·S013·S014 API 반영 점검) · 의존: S001, S003~S005, S007~S011, S013, S014 · 예정
 - S015 — Playwright로 Chromium·WebKit·Firefox 공통 검증 환경 구축 및 컴포넌트 호환성 확인 · 의존: S012 · 예정
+- [S016 — packages/ui 구조 정리: Toast 퇴장 알림, 플로팅 표시 시점, Dialog·Drawer 이름 연결, Select 선택 위치 테스트](S016/result.md) · 의존: 없음 · 완료
