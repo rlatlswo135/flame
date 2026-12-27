@@ -5,6 +5,7 @@
 /.runtime.lock
 /transition.json
 /paused.json
+/continue-claim.json
 /work/
 /inbox/
 /live/
