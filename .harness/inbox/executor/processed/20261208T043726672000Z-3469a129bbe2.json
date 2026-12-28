@@ -1,0 +1,8 @@
+{
+  "id": "20261208T043726672000Z-3469a129bbe2",
+  "sender": "planner",
+  "target": "executor",
+  "story": "S001",
+  "message": "계획 사전 검토에서 나온 구현 주의점 3건(참고용, 범위·완료 조건 변경 아님). (1) keepMounted=false에서는 Title이 연 뒤에 마운트되어 layout effect로 id를 등록하므로, 열림 상태에만 걸린 useEffect에서 바로 이름 유무를 읽으면 Title이 있어도 경고가 난다(완료 조건 6의 오탐 갈래). 검사를 등록된 Title id에도 의존시키거나 등록 반영 뒤로 미룬다. (2) story.md의 \"showModal 관련 모킹\" 표현은 부정확하다: dialog.test.tsx는 happy-dom 네이티브 showModal을 쓰고, 모킹(showModal·close·matchMedia)은 drawer.test.tsx의 beforeEach에만 있다. Drawer 경고 테스트는 그 모킹을 그대로 쓴다. (3) drawer.stories.tsx의 subcomponents에 Title·Description을 기존 패턴대로 추가한다.",
+  "kind": "message"
+}

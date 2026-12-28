@@ -1,0 +1,50 @@
+{
+  "proposals": [
+    {
+      "id": "F1",
+      "title": "getDialogLabelling이 직접 준 aria-labelledby·aria-describedby까지 최종 결정해 JSX 펼침 순서 의존을 없앤다",
+      "reason": "현재 함수는 aria-labelledby를 undefined로, aria-describedby를 descriptionId로 돌려줘 호출부가 반드시 {...labelling} 뒤에 {...props}를 펼쳐야만 동작한다. 함수 안에서 우선순위를 완결하면 순서 결합과 세 곳의 주의 주석이 사라진다.",
+      "detail": "현재 getDialogLabelling({ 'aria-labelledby': 'outer-title', 'aria-describedby': 'outer-desc' }, 't1', 'd1')은 { 'aria-labelledby': undefined, 'aria-describedby': 'd1' }을 돌려준다. Dialog·Drawer 모두 `{...labelling}` 뒤에 `{...props}`가 와야만 올바르게 동작하고(Drawer는 사이에 data-placement·style이 껴 있음), 그 때문에 3개 파일에 같은 주의 주석이 반복된다. 함수가 직접 준 aria-labelledby·aria-describedby를 최종 값으로 반환하고 `{...props}` 뒤에 `{...labelling}`을 두면 호출 순서 결합이 사라지고 단위 테스트도 자체 완결된다. 명시적으로 aria-labelledby={undefined}를 넘긴 경우만 기존(undefined 덮어쓰기)과 달리 titleId를 유지한다.",
+      "changes": [
+        {
+          "file": "packages/ui/hooks/use-dialog-labelling.ts",
+          "line": 3,
+          "before": "type OwnLabelProps = {\n\t\"aria-label\"?: string;\n\t\"aria-labelledby\"?: string;\n};\n\n/**\n * 모달 Content의 이름·설명 연결을 정한다.\n * 소비자가 Content에 이름(aria-label·aria-labelledby)을 직접 주면 Title과 자동으로 잇지 않는다.\n * 직접 준 aria-describedby는 Content가 이 값 뒤에 props를 펼쳐 덮어쓴다.\n */\nexport const getDialogLabelling = (\n\tprops: OwnLabelProps,\n\ttitleId: string | null,\n\tdescriptionId: string | null,\n) => {\n\tconst hasOwnName =\n\t\tprops[\"aria-label\"] != null || props[\"aria-labelledby\"] != null;\n\n\treturn {\n\t\t\"aria-labelledby\": hasOwnName ? undefined : (titleId ?? undefined),\n\t\t\"aria-describedby\": descriptionId ?? undefined,\n\t};\n};",
+          "after": "type OwnLabellingProps = {\n\t\"aria-label\"?: string;\n\t\"aria-labelledby\"?: string;\n\t\"aria-describedby\"?: string;\n};\n\n/**\n * 모달 Content의 최종 이름·설명 연결을 정한다.\n * 소비자가 직접 준 aria-label·aria-labelledby·aria-describedby를 우선하고, 직접 이름이 없을 때만 Title과 잇는다.\n */\nexport const getDialogLabelling = (\n\tprops: OwnLabellingProps,\n\ttitleId: string | null,\n\tdescriptionId: string | null,\n) => {\n\tconst hasOwnName =\n\t\tprops[\"aria-label\"] != null || props[\"aria-labelledby\"] != null;\n\n\treturn {\n\t\t\"aria-labelledby\":\n\t\t\tprops[\"aria-labelledby\"] ??\n\t\t\t(hasOwnName ? undefined : (titleId ?? undefined)),\n\t\t\"aria-describedby\":\n\t\t\tprops[\"aria-describedby\"] ?? (descriptionId ?? undefined),\n\t};\n};"
+        },
+        {
+          "file": "packages/ui/core/dialog/dialog.tsx",
+          "line": 193,
+          "before": "\t// 소비자가 Content에 직접 준 이름·설명이 있으면 그것을 우선한다. (뒤에 펼치는 props가 덮어쓴다.)\n\tconst labelling = getDialogLabelling(props, ctx.titleId, ctx.descriptionId);\n\n\treturn (\n\t\t<dialog\n\t\t\tid={ctx.contentId}\n\t\t\tref={ctx.dialog}\n\t\t\t{...labelling}\n\t\t\t{...props}",
+          "after": "\tconst labelling = getDialogLabelling(props, ctx.titleId, ctx.descriptionId);\n\n\treturn (\n\t\t<dialog\n\t\t\tid={ctx.contentId}\n\t\t\tref={ctx.dialog}\n\t\t\t{...props}\n\t\t\t{...labelling}"
+        },
+        {
+          "file": "packages/ui/core/drawer/drawer.tsx",
+          "line": 249,
+          "before": "\t// 소비자가 Content에 직접 준 이름·설명이 있으면 그것을 우선한다. (뒤에 펼치는 props가 덮어쓴다.)\n\tconst labelling = getDialogLabelling(props, ctx.titleId, ctx.descriptionId);\n\n\treturn (\n\t\t<dialog\n\t\t\tid={ctx.contentId}\n\t\t\tref={ctx.dialog}\n\t\t\t{...labelling}\n\t\t\tdata-placement={ctx.placement}\n\t\t\tstyle={{\n\t\t\t\tmaxHeight: \"100%\",\n\t\t\t\tmaxWidth: \"100%\",\n\t\t\t\t...placementStyle[ctx.placement],\n\t\t\t\t...style,\n\t\t\t}}\n\t\t\t{...props}",
+          "after": "\tconst labelling = getDialogLabelling(props, ctx.titleId, ctx.descriptionId);\n\n\treturn (\n\t\t<dialog\n\t\t\tid={ctx.contentId}\n\t\t\tref={ctx.dialog}\n\t\t\tdata-placement={ctx.placement}\n\t\t\tstyle={{\n\t\t\t\tmaxHeight: \"100%\",\n\t\t\t\tmaxWidth: \"100%\",\n\t\t\t\t...placementStyle[ctx.placement],\n\t\t\t\t...style,\n\t\t\t}}\n\t\t\t{...props}\n\t\t\t{...labelling}"
+        }
+      ]
+    },
+    {
+      "id": "F2",
+      "title": "hooks/use-dialog-labelling.ts를 core/dialog-labelling.ts로 옮겨 파일명과 export를 일치시킨다",
+      "reason": "hooks/의 다른 7개 파일은 모두 파일명과 같은 단일 훅(use-*)을 내보내지만, 이 파일에는 useDialogLabelling 훅이 없고 순수 함수와 작은 등록 훅이 함께 있다. core/dialog-labelling.ts로 옮기면 파일명 불일치가 사라진다.",
+      "detail": "hooks/ 디렉터리의 기존 파일(use-ctx, use-floating-base, use-outside-press 등 7개)은 모두 use-xxx.ts -> useXxx 1:1 규칙을 따른다. use-dialog-labelling.ts는 getDialogLabelling(순수 함수)과 useRegisterLabelId(훅)를 함께 두면서 useDialogLabelling은 없다. Dialog·Drawer 전용 공용 모듈이므로 core/utils.ts 옆인 core/dialog-labelling.ts로 옮기면 파일명과 실제 책임이 맞는다. 다만 내부에 React 훅(useRegisterLabelId)이 있어 모든 훅을 hooks/에 모아 두는 쪽을 선호하면 그대로 둘 수도 있다.",
+      "changes": [
+        {
+          "file": "packages/ui/core/dialog/dialog.tsx",
+          "line": 15,
+          "before": "import {\n\tgetDialogLabelling,\n\tuseRegisterLabelId,\n} from \"@/hooks/use-dialog-labelling\";",
+          "after": "import {\n\tgetDialogLabelling,\n\tuseRegisterLabelId,\n} from \"../dialog-labelling\";"
+        },
+        {
+          "file": "packages/ui/core/drawer/drawer.tsx",
+          "line": 15,
+          "before": "import {\n\tgetDialogLabelling,\n\tuseRegisterLabelId,\n} from \"@/hooks/use-dialog-labelling\";",
+          "after": "import {\n\tgetDialogLabelling,\n\tuseRegisterLabelId,\n} from \"../dialog-labelling\";"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "kind": "planning_request",
+  "approved": true,
+  "consolidation_required": true,
+  "story_hash": "aa3d00ef938ffeccaee9ba32da36810db1c76b1cd66cb819cea0ad86db69f129",
+  "baseline": "193f041f89b51901e2bde6c213df20973f1f77c84a0f6da3d9b2a1d7eb3e3b73",
+  "fingerprint": "files-v4",
+  "id": "20261224T142618580000Z-1297f7958615",
+  "sender": "executor",
+  "target": "planner",
+  "story": "S016",
+  "message": "스토리 완료가 기록됐다. 실행자가 쓴 records/result-draft.md를 읽고 그대로 c2h_story_next로 확정한다(틀린 곳만 고치고, 파일이 없을 때만 직접 쓴다: # 제목은 사용자가 얻은 결과 한 줄, ## 한 일, 필요하면 ## 결정과 한계(3줄 이내)·## 바뀐 파일). 확정하면 result.md만 남고 나머지 스토리 파일은 지워지며, index.md의 완료 표시와 완료 커밋까지 런타임이 한다(확정 뒤 index.md를 고치지 않는다). 푸시는 도구가 돌려준 선택지로 사용자에게 물은 답대로만 한다. 그 뒤 index.md의 예정 스토리 중 다음 것 하나를 제안하고 사용자의 답을 기다린다. 답 없이 계획을 시작하지 않는다.",
+  "compacted": true
+}
